@@ -375,5 +375,39 @@ export const BOOK_03_BEREJAGER: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b03_m06_helmond_redding',
+      bookId: 3,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'De Bizonjacht bij Hellemond Pass',
+      subtitle: 'Kuddejacht met Hobble-Frank, Dikke Jemmy & Lange Davy',
+      summary:
+        'Na de bevrijding van de Baumans vullen Old Shatterhand, Winnetou, Hobble-Frank, Dikke Jemmy en Lange Davy de voorraad aan bij een grote bizonkudde en verdrijven de laatste rovers.',
+      region: 'rockies',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'hobble_frank', 'thick_jemmy', 'tall_davy'],
+      timeOfDay: 11.5,
+      weather: 'clear',
+      startPos: { x: -95, z: 95 },
+      rewards: { money: 140, honor: 18 },
+      stages: [
+        stage('b03_m06_s1', 'dialogue', 'Raad bij Hellemond Pass', 'Hobble-Frank prijst zijn eigen schietkunst terwijl Dikke Jemmy en Lange Davy gniffelen.', lmPos('hellemond_pass', 0, 10), {
+          dialogueLines: [
+            line('Hobble-Frank', 'Zie je wel, mijn heren, dat is mijn wereldberoemde jagersinstinct! Een bizon ruik ik op twee mijl!', 'Westman', '#9e845c'),
+            line('Dikke Jemmy', 'Dan mag je eerst maar eens zorgen dat je niet van je paard rolt, Frank!', 'Westman', '#82715c'),
+          ],
+        }),
+        stage('b03_m06_s2', 'track', 'Kuddesporen in het Dal', 'Volg de verse sporen van een grote bizonkudde richting de alpenweide.', lmPos('hellemond_pass', 38, -28), { trackStart: { x: -95, z: 85 } }),
+        stage('b03_m06_s3', 'hunt', 'Bergbizonjacht (Uitbenen)', 'Vel 2 bizons uit de stampende kudde en been ze uit met [F].', lmPos('hellemond_pass', 48, -42), { wildlifeType: 'bison', herdSize: 7, count: 2, harvestRequired: true, radius: 48 }),
+        stage('b03_m06_s4', 'investigate', 'Verlaten Kamp van de Gieren', 'Onderzoek de smeulende resten langs het pad.', lmPos('hellemond_pass', 64, -18), { clueText: 'Sporen van overvallers die op de terugkerende jagers loeren!' }),
+        stage('b03_m06_s5', 'combat', 'Afrekening bij de Pas', 'Sla de laatste overvallers terug uit Hellemond Pass.', lmPos('hellemond_pass', 72, -10), { enemyGroup: enemies('Achterblijvende Gieren', 'geier', 5) }),
+        stage('b03_m06_s6', 'dialogue', 'Huldiging van de Zoon van de Berejager', 'Vader en zoon Bauman danken hun redders.', lmPos('hellemond_pass', 12, 8), {
+          dialogueLines: [
+            line('Winnetou', 'Vrede woont weer in deze bergen. Laten wij afscheid nemen als broeders.', 'Groot Opperhoofd', '#c93a32'),
+          ],
+        }),
+      ],
+    },
   ],
 };

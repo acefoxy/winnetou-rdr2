@@ -1524,9 +1524,20 @@ export class LandmarkBuilder {
       });
       g.add(mtn);
     } else {
-      const peak = new THREE.Mesh(new THREE.IcosahedronGeometry(16, 2), stoneMat);
-      peak.scale.set(1.2, 1.5, 1.0);
-      peak.position.set(0, 10, -8);
+      // Dramatic stratified canyon mesa / rocky granite peak (no smooth grey soccer-ball dome!)
+      const isMesa = lm.region === 'canyons' || lm.region === 'llano' || lm.region === 'south_sonora' || lm.region === 'sahara';
+      const peakGeo = buildMesaCliffGeometry(
+        lm.id.length * 13 + 7,
+        18 + (lm.id.length % 5) * 2,
+        24 + (lm.id.length % 3) * 3
+      );
+      const peakMat = isMesa
+        ? MaterialRegistry.getRock('canyon_cliff_rock', 0xc97048)
+        : MaterialRegistry.getRock('boulder_rock', 0x7e786f);
+      const peak = new THREE.Mesh(peakGeo, peakMat);
+      peak.position.set(0, 10, -10);
+      peak.castShadow = true;
+      peak.receiveShadow = true;
       g.add(peak);
     }
     if (lm.id === 'prayer_rock') {

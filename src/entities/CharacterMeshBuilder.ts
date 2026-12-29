@@ -44,8 +44,10 @@ export interface RiggedCharacter {
   rightKnee: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
+  leftElbow: THREE.Group;
+  rightElbow: THREE.Group;
   head: THREE.Group;
-  coatSkirt: THREE.Mesh;
+  coatSkirt: THREE.Group;
   contactShadow: THREE.Mesh;
   weaponMesh: THREE.Group;
   setWeapon: (weaponId: WeaponId) => void;
@@ -367,192 +369,245 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
   });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c42, metalness: 0.85, roughness: 0.32 });
 
-  // Anatomically proportioned sculpted legs with articulated knee pivots + tall weathered leather boots
+  // Anatomically proportioned 1:7.8 adult legs & Western riding boots (pelvisLocalY = 0.94)
   const makeLeg = (side: number): { leg: THREE.Group; knee: THREE.Group } => {
     const leg = new THREE.Group();
-    leg.position.set(side * 0.125, 0.86, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 8, 14), pantsMat);
-    thigh.position.y = -0.19;
+    leg.position.set(side * 0.105, 0.94, 0);
+
+    const thighGeo = new THREE.CylinderGeometry(0.078, 0.058, 0.44, 12);
+    thighGeo.translate(0, -0.22, 0);
+    const thigh = new THREE.Mesh(thighGeo, pantsMat);
     thigh.castShadow = true;
+    thigh.receiveShadow = true;
+
+    const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), pantsMat);
+    kneeCap.position.set(0, -0.44, 0.008);
 
     const knee = new THREE.Group();
-    knee.position.set(0, -0.36, 0);
-    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.28, 8, 14), bootMat);
-    calf.position.y = -0.2;
-    calf.castShadow = true;
-    const bootFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.13, 6, 12), bootMat);
-    bootFoot.rotation.x = Math.PI * 0.5;
-    bootFoot.position.set(0, -0.42, 0.065);
-    bootFoot.castShadow = true;
-    knee.add(calf, bootFoot);
+    knee.position.set(0, -0.44, 0);
 
-    leg.rotation.y = side * 0.08;
-    leg.add(thigh, knee);
+    const calfGeo = new THREE.CylinderGeometry(0.056, 0.042, 0.42, 12);
+    calfGeo.translate(0, -0.21, 0);
+    const calf = new THREE.Mesh(calfGeo, bootMat);
+    calf.castShadow = true;
+    calf.receiveShadow = true;
+
+    // Shaped Western riding boot: vamp + tapered toe + distinct riding heel
+    const bootFoot = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.062, 0.19), bootMat);
+    bootFoot.position.set(0, -0.455, 0.05);
+    bootFoot.castShadow = true;
+    const bootToe = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), bootMat);
+    bootToe.scale.set(0.95, 0.72, 1.35);
+    bootToe.position.set(0, -0.46, 0.145);
+    const heel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.036, 0.068), bootMat);
+    heel.position.set(0, -0.482, -0.02);
+    knee.add(calf, bootFoot, bootToe, heel);
+
+    leg.rotation.y = side * 0.05;
+    leg.add(thigh, kneeCap, knee);
     return { leg, knee };
   };
   const { leg: leftLeg, knee: leftKnee } = makeLeg(-1);
   const { leg: rightLeg, knee: rightKnee } = makeLeg(1);
   body.add(leftLeg, rightLeg);
 
-  // Pelvis / hips
-  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.185, 0.2, 18), pantsMat);
-  hips.scale.set(1.12, 1.0, 0.74);
-  hips.position.y = 0.88;
+  // Narrow athletic pelvis / hips (0.31m wide, 0.21m deep)
+  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.146, 0.15, 18), pantsMat);
+  hips.scale.set(1.08, 1.0, 0.72);
+  hips.position.y = 0.94;
   body.add(hips);
 
-  // Sculpted frontier torso (natural sloped shoulders — NO Playmobil shoulder balls!)
+  // Heroic V-taper adult torso (waist 0.30m -> shoulders 0.44m, trapezius into neck)
   const torsoPts = [
-    new THREE.Vector2(0.155, 0.0),
-    new THREE.Vector2(0.175, 0.12),
-    new THREE.Vector2(0.215, 0.36),
-    new THREE.Vector2(0.23, 0.49),
-    new THREE.Vector2(0.175, 0.56),
-    new THREE.Vector2(0.082, 0.62),
+    new THREE.Vector2(0.132, 0.0),
+    new THREE.Vector2(0.138, 0.12),
+    new THREE.Vector2(0.168, 0.28),
+    new THREE.Vector2(0.205, 0.44),
+    new THREE.Vector2(0.195, 0.52),
+    new THREE.Vector2(0.128, 0.57),
+    new THREE.Vector2(0.056, 0.62),
   ];
   const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 24), coatMat);
-  torso.scale.set(1.18, 1.0, 0.76);
-  torso.rotation.y = Math.PI; // align waistcoat buttons / Apache yoke to +Z front
-  torso.position.y = 0.88;
+  torso.scale.set(1.12, 1.0, 0.68);
+  torso.rotation.y = Math.PI;
+  torso.position.y = 0.94;
   torso.castShadow = true;
   torso.receiveShadow = true;
   body.add(torso);
 
-  // Raised coat collar / shoulder capelet (smooth organic silhouette)
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.036, 8, 22), sleeveMat);
-  collar.rotation.x = Math.PI * 0.5 + 0.12;
-  collar.scale.set(1.25, 0.92, 1.0);
-  collar.position.set(0, 1.44, -0.01);
+  // Inner shirt/waistcoat front vest panel & coat lapels (breaks up flat cylinder look)
+  const vestColor = isApache ? appearance.accentColor : '#3e3328';
+  const vestMat = makeFabricMaterial(vestColor, 0.92, true);
+  const vestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.44, 0.05), vestMat);
+  vestPanel.position.set(0, 1.21, 0.118);
+  body.add(vestPanel);
+  for (const side of [-1, 1]) {
+    const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.24, 0.032), sleeveMat);
+    lapel.position.set(side * 0.072, 1.35, 0.13);
+    lapel.rotation.set(-0.08, side * -0.22, side * 0.24);
+    body.add(lapel);
+  }
+
+  // Raised coat collar / shoulder capelet
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.028, 8, 22), sleeveMat);
+  collar.rotation.x = Math.PI * 0.5 + 0.14;
+  collar.scale.set(1.22, 0.88, 1.0);
+  collar.position.set(0, 1.5, -0.008);
   body.add(collar);
 
-  // Split multi-panel duster coat / fringed buckskin hem (back + left/right flaps)
-  const coatSkirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.245, 0.38, 18, 1, true, Math.PI * 0.18, Math.PI * 1.64),
-    makeFabricMaterial(appearance.coatColor, 0.95, true, coatTex)
-  );
-  coatSkirt.scale.set(1.14, 1.0, 0.78);
-  coatSkirt.rotation.y = Math.PI;
-  coatSkirt.position.y = 0.72;
-  (coatSkirt.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-  coatSkirt.castShadow = true;
+  // Two split hanging duster coat tails + back vent panel (NO Playmobil bell-skirt!)
+  const coatSkirt = new THREE.Group();
+  coatSkirt.position.y = 0.94;
+  const tailMat = makeFabricMaterial(appearance.coatColor, 0.95, true, coatTex);
+  tailMat.side = THREE.DoubleSide;
+  const backTail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.028), tailMat);
+  backTail.position.set(0, -0.18, -0.108);
+  backTail.rotation.x = 0.06;
+  backTail.castShadow = true;
+  coatSkirt.add(backTail);
+  for (const side of [-1, 1]) {
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.38, 0.028), tailMat);
+    tail.position.set(side * 0.12, -0.19, -0.01);
+    tail.rotation.y = side * 0.38;
+    tail.rotation.z = side * -0.06;
+    tail.castShadow = true;
+    coatSkirt.add(tail);
+  }
   body.add(coatSkirt);
 
-  // Gunbelt with brass buckle, cartridge loops & leather pistol holster on right hip
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.028, 10, 24), bootMat);
-  belt.rotation.x = Math.PI * 0.5 + 0.09;
-  belt.scale.set(1.08, 0.76, 1.0);
-  belt.position.set(0, 0.9, 0);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.05, 0.03), brassMat);
-  buckle.position.set(0, 0.89, 0.165);
-  const holster = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.15, 6, 10), bootMat);
-  holster.position.set(0.225, 0.75, 0.02);
-  holster.rotation.z = -0.14;
+  // Gunbelt with brass buckle & leather pistol holster on right hip
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.022, 10, 24), bootMat);
+  belt.rotation.x = Math.PI * 0.5 + 0.08;
+  belt.scale.set(1.06, 0.72, 1.0);
+  belt.position.set(0, 0.945, 0);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.042, 0.026), brassMat);
+  buckle.position.set(0, 0.935, 0.128);
+  const holster = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.14, 6, 10), bootMat);
+  holster.position.set(0.19, 0.80, 0.01);
+  holster.rotation.z = -0.12;
   body.add(belt, buckle, holster);
 
   // Diagonal leather bandolier + knotted neckerchief
-  const bandolier = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.019, 8, 24), bootMat);
-  bandolier.position.set(0, 1.2, 0);
-  bandolier.rotation.set(0.2, 0.62, 0.82);
-  bandolier.scale.set(0.95, 1.12, 0.68);
+  const bandolier = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 24), bootMat);
+  bandolier.position.set(0, 1.24, 0);
+  bandolier.rotation.set(0.18, 0.62, 0.82);
+  bandolier.scale.set(0.92, 1.08, 0.62);
   body.add(bandolier);
 
   if (!isApache) {
-    const bandana = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.03, 10, 20), accentMat);
-    bandana.rotation.x = Math.PI * 0.5 + 0.12;
-    bandana.position.set(0, 1.48, 0.01);
-    const knot = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.12, 8), accentMat);
+    const bandana = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.024, 10, 20), accentMat);
+    bandana.rotation.x = Math.PI * 0.5 + 0.14;
+    bandana.position.set(0, 1.535, 0.008);
+    const knot = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.1, 8), accentMat);
     knot.rotation.x = Math.PI;
-    knot.position.set(0, 1.41, 0.125);
+    knot.position.set(0, 1.47, 0.105);
     body.add(bandana, knot);
   } else {
-    // Apache beaded shoulder mantle + brass chest pendant
-    const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), brassMat);
-    pendant.position.set(0, 1.29, 0.175);
+    const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), brassMat);
+    pendant.position.set(0, 1.33, 0.148);
     body.add(pendant);
   }
 
-  // Smooth sculpted head with painted face UV map (eyes, brows, nose bridge, beard/war paint!)
+  // Sculpted realistic adult head (~0.215m tall, cranium + jaw/chin + brow ridge)
   const head = new THREE.Group();
-  head.position.set(0, 1.62, 0.01);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.14, 14), skinMat);
+  head.position.set(0, 1.68, 0.01);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.14, 14), skinMat);
   neck.position.y = -0.1;
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.122, 24, 18), faceMat);
-  cranium.rotation.y = -Math.PI * 0.5; // put u=0.5 painted face center toward +Z forward
-  cranium.scale.set(0.96, 1.08, 0.92);
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 16), faceMat);
+  cranium.rotation.y = -Math.PI * 0.5;
+  cranium.scale.set(0.9, 1.04, 0.98);
   cranium.castShadow = true;
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.048, 8), skinMat);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.074, 16, 12), skinMat);
+  jaw.scale.set(0.86, 0.92, 0.94);
+  jaw.position.set(0, -0.052, 0.015);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.032), skinMat);
+  brow.position.set(0, 0.026, 0.088);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.044, 8), skinMat);
   nose.rotation.x = Math.PI * 0.5;
-  nose.position.set(0, -0.008, 0.118);
-  // Sculpted ears catching warm sunlit Subsurface Scattering!
+  nose.position.set(0, -0.008, 0.104);
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), skinMat);
-    ear.scale.set(0.38, 1.05, 0.78);
-    ear.position.set(side * 0.115, 0.005, -0.005);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), skinMat);
+    ear.scale.set(0.36, 1.05, 0.72);
+    ear.position.set(side * 0.088, 0.004, -0.006);
     head.add(ear);
   }
-  head.add(neck, cranium, nose);
+  head.add(neck, cranium, jaw, brow, nose);
 
   // Sculpted hair / long braided Apache hair
   if (isApache) {
-    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.24, 8, 14), hairMat);
-    backHair.position.set(0, -0.1, -0.065);
+    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.084, 0.24, 8, 14), hairMat);
+    backHair.position.set(0, -0.09, -0.055);
     head.add(backHair);
     for (const side of [-1, 1]) {
-      const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.28, 6, 10), hairMat);
-      braid.position.set(side * 0.1, -0.14, 0.02);
+      const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.26, 6, 10), hairMat);
+      braid.position.set(side * 0.082, -0.13, 0.02);
       head.add(braid);
     }
   } else {
-    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.108, 0.06, 8, 14), hairMat);
-    backHair.position.set(0, 0.02, -0.05);
+    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.086, 0.05, 8, 14), hairMat);
+    backHair.position.set(0, 0.015, -0.042);
     head.add(backHair);
   }
 
   if (appearance.beard) {
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), hairMat);
-    beard.scale.set(0.88, 0.7, 0.82);
-    beard.position.set(0, -0.085, 0.048);
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 10), hairMat);
+    beard.scale.set(0.84, 0.68, 0.8);
+    beard.position.set(0, -0.074, 0.042);
     head.add(beard);
   }
 
   const hat = makeSmoothHat(appearance);
-  hat.position.set(0, 0.082, 0.0);
+  hat.scale.setScalar(0.84);
+  hat.position.set(0, 0.068, 0.0);
+  hat.rotation.x = -0.05;
   head.add(hat);
   body.add(head);
 
-  // Naturally bent two-segment articulated arms (upper arm + bent forearm, tucked neatly into shoulders!)
-  const makeArm = (side: number): THREE.Group => {
+  // Anatomically tapered articulated arms with elbow pivots & sculpted hands (no sphere balls!)
+  const makeArm = (side: number): { arm: THREE.Group; elbow: THREE.Group } => {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.225, 1.385, 0);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.22, 8, 12), sleeveMat);
-    upper.position.set(side * 0.025, -0.12, 0);
-    upper.rotation.z = side * 0.12;
+    arm.position.set(side * 0.205, 1.44, 0);
+
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), sleeveMat);
+    const upperGeo = new THREE.CylinderGeometry(0.056, 0.046, 0.3, 10);
+    upperGeo.translate(0, -0.15, 0);
+    const upper = new THREE.Mesh(upperGeo, sleeveMat);
     upper.castShadow = true;
 
-    const forearmPivot = new THREE.Group();
-    forearmPivot.position.set(side * 0.045, -0.25, 0);
-    forearmPivot.rotation.x = -0.32; // relaxed natural Western elbow bend!
-    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.2, 8, 12), sleeveMat);
-    forearm.position.y = -0.11;
-    forearm.castShadow = true;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skinMat);
-    hand.position.y = -0.25;
-    forearmPivot.add(forearm, hand);
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.3, 0);
+    elbow.rotation.x = -0.26;
 
-    if (isApache) {
-      // Subtle buckskin arm fringe strip
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.04, 10), accentMat);
-      cuff.position.y = -0.21;
-      forearmPivot.add(cuff);
-    }
-    arm.add(upper, forearmPivot);
-    return arm;
+    const forearmGeo = new THREE.CylinderGeometry(0.046, 0.035, 0.28, 10);
+    forearmGeo.translate(0, -0.14, 0);
+    const forearm = new THREE.Mesh(forearmGeo, sleeveMat);
+    forearm.castShadow = true;
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.034, 10), isApache ? accentMat : bootMat);
+    cuff.position.y = -0.26;
+
+    // Sculpted palm + thumb + curled fingers
+    const hand = new THREE.Group();
+    hand.position.y = -0.305;
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.068, 0.058), skinMat);
+    const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.045, 0.05), skinMat);
+    fingers.position.set(side * -0.008, -0.042, 0.012);
+    fingers.rotation.z = side * -0.28;
+    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.036, 0.02), skinMat);
+    thumb.position.set(side * -0.01, -0.008, 0.034);
+    thumb.rotation.x = -0.4;
+    hand.add(palm, fingers, thumb);
+
+    elbow.add(forearm, cuff, hand);
+    arm.add(shoulder, upper, elbow);
+    return { arm, elbow };
   };
-  const leftArm = makeArm(-1);
-  const rightArm = makeArm(1);
+  const { arm: leftArm, elbow: leftElbow } = makeArm(-1);
+  const { arm: rightArm, elbow: rightElbow } = makeArm(1);
 
   const weaponMesh = new THREE.Group();
-  weaponMesh.position.set(0.045, -0.44, 0.21);
-  rightArm.add(weaponMesh);
+  weaponMesh.position.set(0.01, -0.31, 0.06);
+  rightElbow.add(weaponMesh);
 
   body.add(leftArm, rightArm);
 
@@ -560,11 +615,11 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
     while (weaponMesh.children.length > 0) weaponMesh.remove(weaponMesh.children[0]);
     weaponMesh.add(buildWeaponGeometry(weaponId));
   };
-  setWeapon(appearance.weapon ?? 'henrystutzen');
+  setWeapon(appearance.weapon ?? 'fists');
 
   // Grounded contact shadow decal for crisp boot/ground AO
   const contact = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.PlaneGeometry(0.85, 0.85),
     new THREE.MeshBasicMaterial({
       map: TextureFactory.getContactShadowTexture(),
       transparent: true,
@@ -593,6 +648,8 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
     rightKnee,
     leftArm,
     rightArm,
+    leftElbow,
+    rightElbow,
     head,
     coatSkirt,
     contactShadow: contact,
@@ -607,68 +664,89 @@ export function animateCharacter(
   speed: number,
   isMounted: boolean,
   isCrouching: boolean,
-  isAiming: boolean
+  isAiming: boolean,
+  isSwimming = false
 ): void {
   const t = performance.now() * 0.001;
   void elapsedOrDt;
 
-  rig.contactShadow.visible = !isMounted;
+  rig.contactShadow.visible = !isMounted && !isSwimming;
+
+  if (isSwimming) {
+    // Prone swimming stroke (used in the epic Intschu-tschuna river crossing ordeal!)
+    rig.body.rotation.x = 1.15;
+    rig.body.position.y = -0.18 + Math.sin(t * 4.5) * 0.06;
+    const stroke = Math.sin(t * 6.5);
+    rig.leftArm.rotation.set(-1.35 + stroke * 0.85, 0, 0.28);
+    rig.rightArm.rotation.set(-1.35 - stroke * 0.85, 0, -0.28);
+    rig.leftElbow.rotation.x = -0.25;
+    rig.rightElbow.rotation.x = -0.25;
+    rig.leftLeg.rotation.set(stroke * 0.42, 0, 0);
+    rig.rightLeg.rotation.set(-stroke * 0.42, 0, 0);
+    rig.leftKnee.rotation.set(0.28, 0, 0);
+    rig.rightKnee.rotation.set(0.28, 0, 0);
+    rig.coatSkirt.rotation.x = 0.35;
+    return;
+  }
 
   if (isMounted) {
-    // Pelvis sits directly on saddle seat (no +0.36 hover!), legs straddle OUTWARD around flanks,
-    // bent knees drop boots straight into brushed-steel stirrups!
-    rig.leftLeg.position.x = -0.22;
-    rig.rightLeg.position.x = 0.22;
-    rig.leftLeg.rotation.set(-0.44, 0, -0.28);
-    rig.rightLeg.rotation.set(-0.44, 0, 0.28);
-    rig.leftKnee.rotation.x = 0.56;
-    rig.rightKnee.rotation.x = 0.56;
-    rig.coatSkirt.rotation.x = -0.22;
-    rig.body.position.y = Math.sin(t * 9.5) * (speed > 1.5 ? 0.042 : 0.008);
-    rig.leftArm.rotation.x = -0.66;
-    rig.leftArm.rotation.z = 0.16;
+    // Ground-truth equestrian pose matched to Horse.glb (spineTopY=1.65, halfWidth=0.33, stirrups at y=1.06)
+    rig.body.rotation.x = 0.09;
+    rig.body.position.y = Math.sin(t * 9.5) * (speed > 1.5 ? 0.04 : 0.006);
+    rig.leftLeg.position.x = -0.155;
+    rig.rightLeg.position.x = 0.155;
+    rig.leftLeg.rotation.set(-0.56, 0.14, -0.46);
+    rig.rightLeg.rotation.set(-0.56, -0.14, 0.46);
+    rig.leftKnee.rotation.set(0.76, 0, 0.24);
+    rig.rightKnee.rotation.set(0.76, 0, -0.24);
+    rig.coatSkirt.rotation.x = 0.26;
+    rig.leftArm.rotation.set(-0.62, 0, 0.14);
+    rig.leftElbow.rotation.x = -0.42;
     if (!isAiming) {
-      rig.rightArm.rotation.x = -0.32;
-      rig.rightArm.rotation.z = -0.08;
+      rig.rightArm.rotation.set(-0.28, 0, -0.1);
+      rig.rightElbow.rotation.x = -0.48;
     }
   } else if (speed > 0.3) {
-    rig.leftLeg.position.x = -0.125;
-    rig.rightLeg.position.x = 0.125;
-    rig.leftKnee.rotation.x = 0;
-    rig.rightKnee.rotation.x = 0;
-    rig.leftArm.rotation.z = 0;
-    rig.rightArm.rotation.z = 0;
-    const freq = speed > 6 ? 11 : 7;
-    const amp = Math.min(0.62, speed * 0.085);
-    rig.leftLeg.rotation.x = Math.sin(t * freq) * amp;
-    rig.leftLeg.rotation.z = 0;
-    rig.rightLeg.rotation.x = -Math.sin(t * freq) * amp;
-    rig.rightLeg.rotation.z = 0;
-    rig.leftArm.rotation.x = -Math.sin(t * freq) * amp * 0.65;
-    if (!isAiming) rig.rightArm.rotation.x = Math.sin(t * freq) * amp * 0.55;
-    rig.coatSkirt.rotation.x = 0.1 + Math.abs(Math.sin(t * freq)) * 0.12;
-    rig.body.position.y = isCrouching ? -0.34 : Math.abs(Math.sin(t * freq)) * 0.05;
-  } else {
-    rig.leftLeg.position.x = -0.125;
-    rig.rightLeg.position.x = 0.125;
-    rig.leftKnee.rotation.x *= 0.8;
-    rig.rightKnee.rotation.x *= 0.8;
-    rig.leftLeg.rotation.x *= 0.85;
-    rig.leftLeg.rotation.z *= 0.85;
-    rig.rightLeg.rotation.x *= 0.85;
-    rig.rightLeg.rotation.z *= 0.85;
-    rig.leftArm.rotation.x *= 0.85;
-    rig.leftArm.rotation.z *= 0.8;
+    rig.body.rotation.x = isCrouching ? 0.22 : 0.04;
+    rig.leftLeg.position.x = -0.105;
+    rig.rightLeg.position.x = 0.105;
+    const freq = speed > 6 ? 10.5 : 6.8;
+    const amp = Math.min(0.58, speed * 0.08);
+    const swing = Math.sin(t * freq);
+    rig.leftLeg.rotation.set(swing * amp, 0.05, 0);
+    rig.rightLeg.rotation.set(-swing * amp, -0.05, 0);
+    rig.leftKnee.rotation.set(Math.max(0, -swing * amp * 0.65), 0, 0);
+    rig.rightKnee.rotation.set(Math.max(0, swing * amp * 0.65), 0, 0);
+    rig.leftArm.rotation.set(-swing * amp * 0.58, 0, 0.06);
+    rig.leftElbow.rotation.x = -0.35;
     if (!isAiming) {
-      rig.rightArm.rotation.x *= 0.85;
-      rig.rightArm.rotation.z *= 0.8;
+      rig.rightArm.rotation.set(swing * amp * 0.48, 0, -0.06);
+      rig.rightElbow.rotation.x = -0.35;
+    }
+    rig.coatSkirt.rotation.x = 0.12 + Math.abs(swing) * 0.1;
+    rig.body.position.y = isCrouching ? -0.3 : Math.abs(swing) * 0.04;
+  } else {
+    rig.body.rotation.x = isCrouching ? 0.24 : 0;
+    rig.leftLeg.position.x = -0.105;
+    rig.rightLeg.position.x = 0.105;
+    rig.leftKnee.rotation.set(isCrouching ? 0.48 : 0, 0, 0);
+    rig.rightKnee.rotation.set(isCrouching ? 0.48 : 0, 0, 0);
+    rig.leftLeg.rotation.set(isCrouching ? -0.26 : 0, 0.05, 0);
+    rig.rightLeg.rotation.set(isCrouching ? -0.26 : 0, -0.05, 0);
+    rig.leftArm.rotation.set(0, 0, 0.05);
+    rig.leftElbow.rotation.x = -0.24;
+    if (!isAiming) {
+      rig.rightArm.rotation.set(0, 0, -0.05);
+      rig.rightElbow.rotation.x = -0.24;
     }
     rig.coatSkirt.rotation.x *= 0.88;
-    rig.body.position.y = (isCrouching ? -0.36 : 0) + Math.sin(t * 2.2) * 0.012;
+    rig.body.position.y = (isCrouching ? -0.3 : 0) + Math.sin(t * 2.2) * 0.008;
   }
 
   if (isAiming) {
-    rig.rightArm.rotation.x = -Math.PI * 0.45;
-    rig.leftArm.rotation.x = -Math.PI * 0.32;
+    rig.rightArm.rotation.set(-Math.PI * 0.44, 0, -0.05);
+    rig.rightElbow.rotation.x = -0.14;
+    rig.leftArm.rotation.set(-Math.PI * 0.34, 0.18, 0.12);
+    rig.leftElbow.rotation.x = -0.4;
   }
 }

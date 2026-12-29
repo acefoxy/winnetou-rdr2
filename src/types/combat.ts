@@ -31,6 +31,7 @@ export interface WeaponDef {
   nonLethal: boolean;
   honorBonusOnUse: number;
   defaultUnlocked: boolean;
+  unlockHint?: string;
   icon: string;
   wheelAngle: number;    // degrees for radial wheel
   color: string;

@@ -173,6 +173,35 @@ export const BOOK_12_WINNETOU_DOOD: BookDef = {
       ],
     },
     {
+      id: 'b12_m06_ave_maria_avond',
+      bookId: 12,
+      missionNumber: 0,
+      bookMissionIndex: 3,
+      title: 'Het Ave Maria in de Schemering',
+      subtitle: 'De laatste rustige avond met Winnetou aan de voet van Mount Winnetou',
+      summary:
+        'Voordat het noodlot toeslaat bij Mount Winnetou klinkt in de stille bergvallei het Ave Maria. Winnetou voelt dat het einde nadert en deelt zijn diepste wens met zijn bloedbroeder.',
+      region: 'rockies',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou'],
+      timeOfDay: 19.8,
+      weather: 'clear',
+      startPos: { x: 118, z: -175 },
+      rewards: { money: 140, honor: 26 },
+      stages: [
+        stage('b12_m06_s1', 'travel', 'Klim naar de Rustplek', 'Rijd rustig naast Winnetou omhoog naar de uitzichtrots.', lmPos('mount_winnetou', -22, 34)),
+        stage('b12_m06_s2', 'investigate', 'Rookseinen in de Verte', 'Bekijk de onheilspellende signalen van de Ogellallah-krijgers.', lmPos('mount_winnetou', -10, 20), { clueText: 'De vijanden omsingelen langzaam de helling — de Duitse families hebben hulp nodig.' }),
+        stage('b12_m06_s3', 'dialogue', 'Winnetou\'s Voorgevoel', 'Een stille, aangrijpende avond vol broederschap.', lmPos('mount_winnetou', -10, 14), {
+          dialogueLines: [
+            line('Winnetou', 'Schar-lih, mijn broeder... hoor hoe de bergwind zingt als het Ave Maria. Ik voel dat ik spoedig naar mijn vader en Nscho-tschi zal gaan.', 'Groot Opperhoofd', '#c93a32'),
+            line('Old Shatterhand', 'Spreek zo niet, Winnetou! Samen breken we morgen door hun linies heen!', 'Bloedbroeder', '#d4a853'),
+          ],
+        }),
+        stage('b12_m06_s4', 'stealth_eavesdrop', 'Nachtelijke Verkenning', 'Hurk [C] en verken de zwakste plek in de omsingeling.', lmPos('mount_winnetou', 14, 18), { stealthRequired: true }),
+        stage('b12_m06_s5', 'disarm_deadeye', 'Voorhoede Stil Uitschakelen', 'Schakel de drie verkenners geruisloos uit voordat ze alarm slaan.', lmPos('mount_winnetou', 18, 12), { enemyGroup: enemies('Ogellallah-verkenners', 'sioux', 3, { nonLethalBonus: true }) }),
+      ],
+    },
+    {
       id: 'b12_m03_omsingeld_mount_winnetou',
       bookId: 12,
       missionNumber: 58,

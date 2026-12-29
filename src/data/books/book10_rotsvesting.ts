@@ -349,5 +349,33 @@ export const BOOK_10_ROTSVESTING: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b10_m06_almaden_mijn',
+      bookId: 10,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Het Geheim van Almaden Alto',
+      subtitle: 'De kwikzilvermijn en de zonen der Mimbrenjo\'s',
+      summary:
+        'Na de val van de Rotsvesting onderzoek je de beruchte kwikzilvermijnen van Sonora en bevrijd je de laatste gegijzelde mijnwerkers uit Harry Meltons schuilplaats.',
+      region: 'south_sonora',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou'],
+      timeOfDay: 18.0,
+      weather: 'dust_storm',
+      startPos: { x: 145, z: 50 },
+      rewards: { money: 160, honor: 22 },
+      stages: [
+        stage('b10_m06_s1', 'travel', 'Naar de Kwikzilvermijnen', 'Rijd de steile kloof in richting Almaden Alto.', lmPos('quicksilver_mines', -14, 16)),
+        stage('b10_m06_s2', 'stealth_eavesdrop', 'Bewakers bij de Schacht', 'Hurk [C] en beluister hoeveel bewakers Harry Melton achterliet.', lmPos('quicksilver_mines', 8, 12), { stealthRequired: true }),
+        stage('b10_m06_s3', 'investigate', 'Sporen van de Gevangenen', 'Vind de ketens en notities in het mijnkantoor.', lmPos('quicksilver_mines', 12, -8), { clueText: 'De Mimbrenjo-krijgers en emigranten zitten in de oostelijke galerij!' }),
+        stage('b10_m06_s4', 'combat', 'Bevrijding van de Mijn', 'Drijf Meltons huurlingen terug en open de schacht.', lmPos('quicksilver_mines', 0, -4), { enemyGroup: enemies('Meltons Bewakers', 'melton_guard', 5) }),
+        stage('b10_m06_s5', 'dialogue', 'Harry Meltons Vlucht', 'De mijnwerkers zijn vrij — maar Harry Melton ontsnapt richting de kust.', lmPos('sonora_mission', 12, -8), {
+          dialogueLines: [
+            line('Winnetou', 'Zelfs over de grote zee ontsnappen de Meltons niet aan hun straf, Schar-lih!', 'Groot Opperhoofd', '#c93a32'),
+          ],
+        }),
+      ],
+    },
   ],
 };

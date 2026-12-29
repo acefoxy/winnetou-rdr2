@@ -331,5 +331,41 @@ export const BOOK_04_ZWARTE_MUSTANG: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b04_m06_spoorweg_meting',
+      bookId: 4,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Herstel van het Spoorwegtracé',
+      subtitle: 'Opnieuw landmeten met Hobble-Frank & Sans-Ear',
+      summary:
+        'De Zwarte Mustang en zijn Comanches hebben de piketpalen langs de oostelijke spoorbrug weggerukt. Met de theodoliet herstel je het volledige tracé en beveilig je de brug.',
+      region: 'prairie',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'hobble_frank', 'sans_ear'],
+      timeOfDay: 10.5,
+      weather: 'clear',
+      startPos: { x: 300, z: 195 },
+      rewards: { money: 145, honor: 20 },
+      stages: [
+        stage('b04_m06_s1', 'travel', 'Inspectie bij de Oostbrug', 'Rijd naar de oostelijke spoorbrug waar de ingenieurs hulp vragen.', lmPos('rail_bridge_east', -18, 22)),
+        stage('b04_m06_s2', 'investigate', 'Gesaboteerde Meetstokken', 'Bekijk de omvergeworpen jalonstokken langs de rivieroever.', lmPos('rail_bridge_east', -10, 12), { clueText: 'Comanche-bijlen hebben alle piketpalen omgehakt — het hele tracé moet opnieuw worden gemeten!' }),
+        stage('b04_m06_s3', 'survey', 'Brugtracé Opnieuw Uitmeten', 'Gebruik je theodoliet [F] bij elke rood-witte jalonstok en sla 3 nieuwe piketpalen.', lmPos('rail_bridge_east', 0, 10), {
+          surveyPoints: [
+            { x: 326, z: 178, label: 'Brugpeil P1 — Westelijk Landhoofd' },
+            { x: 350, z: 162, label: 'Brugpeil P2 — Middenoverspanning' },
+            { x: 372, z: 148, label: 'Brugpeil P3 — Oostelijke Dijk' },
+          ],
+        }),
+        stage('b04_m06_s4', 'stealth_eavesdrop', 'Verkenners in het Riet', 'Hurk [C] en luister de achtergebleven spoorweg-saboteurs af.', lmPos('rail_bridge_east', 32, -22), { stealthRequired: true }),
+        stage('b04_m06_s5', 'defend', 'Verdedig de Nieuwe Piketpalen', 'Sla de Comanche-aanval op het herstelde tracé af.', lmPos('rail_bridge_east', 18, -8), { enemyGroup: enemies('Comanche-saboteurs', 'comanche', 5) }),
+        stage('b04_m06_s6', 'dialogue', 'De Eerste Stoomtrein Kan Rijden', 'Sans-Ear en Hobble-Frank vieren de veilige brug.', lmPos('rail_bridge_east', 0, 6), {
+          dialogueLines: [
+            line('Hobble-Frank', 'Dat heb je met Duitse grondigheid gemeten, Old Shatterhand! Geen millimeter scheef!', 'Westman', '#9e845c'),
+            line('Old Shatterhand', 'Nu kan de spoorlijn eindelijk verder — en de vrede keert terug.', 'Westman', '#d4a853'),
+          ],
+        }),
+      ],
+    },
   ],
 };

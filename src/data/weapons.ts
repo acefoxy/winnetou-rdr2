@@ -1,4 +1,4 @@
-import type { WeaponDef, WeaponId } from '../types';
+import type { HorseTier, WeaponDef, WeaponId } from '../types';
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   fists: {
@@ -37,7 +37,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0,
     nonLethal: false,
     honorBonusOnUse: 0,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij Mr. Henry (Boek 1, Missie 2)',
     icon: '🗡️',
     wheelAngle: 33,
     color: '#a8b0b8',
@@ -57,7 +58,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.025,
     nonLethal: false,
     honorBonusOnUse: 0,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij Sam Hawkens (Boek 1, Missie 3)',
     icon: '🔫',
     wheelAngle: 65,
     color: '#c08e52',
@@ -78,7 +80,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.012,
     nonLethal: false,
     honorBonusOnUse: 2,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel na schietproef bij Mr. Henry (Boek 1, Missie 2)',
     icon: '🎯',
     wheelAngle: 98,
     color: '#d9a441',
@@ -99,7 +102,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.006,
     nonLethal: false,
     honorBonusOnUse: 1,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij Mr. Henry in St. Louis (Boek 1, Missie 2)',
     icon: '💥',
     wheelAngle: 131,
     color: '#8c5a36',
@@ -121,6 +125,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     nonLethal: false,
     honorBonusOnUse: 4,
     defaultUnlocked: false,
+    unlockHint: 'Ontgrendel na Winnetou\'s dood (Boek 12)',
     icon: '✨',
     wheelAngle: 164,
     color: '#dfe6ee',
@@ -141,7 +146,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.008,
     nonLethal: false,
     honorBonusOnUse: 3,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij de Bloedbroederschap (Boek 1, Missie 11)',
     icon: '🏹',
     wheelAngle: 196,
     color: '#8f5e34',
@@ -161,7 +167,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0.015,
     nonLethal: false,
     honorBonusOnUse: 0,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij de Bloedbroederschap (Boek 1, Missie 11)',
     icon: '🪓',
     wheelAngle: 229,
     color: '#b04d36',
@@ -181,7 +188,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0,
     nonLethal: true,
     honorBonusOnUse: 4,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij de Bloedbroederschap (Boek 1, Missie 11)',
     icon: '💨',
     wheelAngle: 262,
     color: '#9aa5b0',
@@ -201,7 +209,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 0,
     nonLethal: true,
     honorBonusOnUse: 8,
-    defaultUnlocked: true,
+    defaultUnlocked: false,
+    unlockHint: 'Ontgrendel bij Sam Hawkens (Boek 1, Missie 3)',
     icon: '🪢',
     wheelAngle: 295,
     color: '#c9ad76',
@@ -280,12 +289,74 @@ export function createDefaultCleanliness(): Record<WeaponId, number> {
     bowie_knife: 100,
     colt_revolver: 95,
     henrystutzen: 98,
-    baerentoeter: 96,
+    baerentoeter: 100,
     silberbuechse: 100,
     bow: 100,
     tomahawk: 100,
     smoke_pouch: 100,
     lasso: 100,
     binoculars: 100,
+  };
+}
+
+export interface CanonLoadout {
+  weapons: WeaponId[];
+  horseTier: HorseTier;
+  defaultEquipped: WeaponId;
+}
+
+export function getCanonLoadoutForMission(bookId: number, bookMissionIndex: number): CanonLoadout {
+  const base: WeaponId[] = ['fists', 'binoculars'];
+  if (bookId === 1) {
+    // M1 (Huisleraar) & M2 (start van Mr. Henry's smederij): ongewapend te voet!
+    if (bookMissionIndex <= 2) {
+      return { weapons: [...base], horseTier: 'none', defaultEquipped: 'fists' };
+    }
+    const afterHenry: WeaponId[] = [...base, 'bowie_knife', 'baerentoeter', 'henrystutzen'];
+    // M3 (Sam Hawkens): heeft de geweren van Mr. Henry, krijgt Colt/lasso/mustang tijdens M3
+    if (bookMissionIndex === 3) {
+      return { weapons: afterHenry, horseTier: 'none', defaultEquipped: 'henrystutzen' };
+    }
+    const afterSam: WeaponId[] = [...afterHenry, 'colt_revolver', 'lasso'];
+    if (bookMissionIndex === 6) {
+      return { weapons: afterSam, horseTier: 'mustang', defaultEquipped: 'baerentoeter' };
+    }
+    if (bookMissionIndex === 10) {
+      // Rivierduel met Intschu-tschuna: alleen vuisten/mes tijdens de ereproef!
+      return { weapons: afterSam, horseTier: 'mustang', defaultEquipped: 'fists' };
+    }
+    if (bookMissionIndex <= 11) {
+      return { weapons: afterSam, horseTier: 'mustang', defaultEquipped: 'henrystutzen' };
+    }
+    // M12 (Nugget-tsil, ná Bloedbroederschap in M11!)
+    return {
+      weapons: [...afterSam, 'bow', 'tomahawk', 'smoke_pouch'],
+      horseTier: 'hatatitla',
+      defaultEquipped: 'henrystutzen',
+    };
+  }
+
+  const fullWestman: WeaponId[] = [
+    ...base,
+    'bowie_knife',
+    'baerentoeter',
+    'henrystutzen',
+    'colt_revolver',
+    'lasso',
+    'bow',
+    'tomahawk',
+    'smoke_pouch',
+  ];
+  if (bookId === 12 && bookMissionIndex >= 10) {
+    return {
+      weapons: [...fullWestman, 'silberbuechse'],
+      horseTier: 'hatatitla',
+      defaultEquipped: 'silberbuechse',
+    };
+  }
+  return {
+    weapons: fullWestman,
+    horseTier: 'hatatitla',
+    defaultEquipped: 'henrystutzen',
   };
 }

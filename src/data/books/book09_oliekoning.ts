@@ -365,5 +365,33 @@ export const BOOK_09_OLIEKONING: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b09_m06_emigranten_karavaan',
+      bookId: 9,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Karavaan naar het Gloomy Water',
+      subtitle: 'Hobble-Frank, Tante Droll & de zwendel van de Olieprins',
+      summary:
+        'Begeleid de Duitse landverhuizers veilig voorbij de moerassen van Gloomy Water, controleer het valse olieterrein en reken de laatste handlangers van de Olieprins in.',
+      region: 'prairie',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'hobble_frank', 'tante_droll', 'sam_hawkens'],
+      timeOfDay: 13.0,
+      weather: 'clear',
+      startPos: { x: 185, z: -135 },
+      rewards: { money: 150, honor: 22 },
+      stages: [
+        stage('b09_m06_s1', 'travel', 'Wagenburcht bij Gloomy Water', 'Rijd naar de huifkarren van de Duitse emigranten.', lmPos('gloomy_water', -20, 22)),
+        stage('b09_m06_s2', 'investigate', 'De Valse Oliebron', 'Onderzoek de drijvende teerlaag bij de waterplas.', lmPos('gloomy_water', 10, 8), { clueText: 'De Olieprins goot gewoon vaten petroleum in het water om arme boeren op te lichten!' }),
+        stage('b09_m06_s3', 'track', 'Spoor naar de Vluchtroute', 'Volg de haastige karresporen van de medeplichtigen.', lmPos('butlers_farm', 42, -18), { trackStart: { x: 230, z: -170 } }),
+        stage('b09_m06_s4', 'disarm_deadeye', 'Medeplichtigen Ontwapenen', 'Arresteer de oplichters met Scherpschutterblik [R] (+Eer).', lmPos('butlers_farm', 32, -8), { enemyGroup: enemies('Olie-zwendelaars', 'bandit', 4, { nonLethalBonus: true }) }),
+        stage('b09_m06_s5', 'dialogue', 'Dank van de Emigranten', 'De families kunnen hun geld terugkrijgen en veilig verder reizen.', lmPos('butlers_farm', 18, 6), {
+          dialogueLines: [
+            line('Sam Hawkens', 'Een prachtdag, als ik me niet vergis! Die emigranten zijn veilig en de Olieprins is ontmaskerd!', 'Oude Westman', '#a38252'),
+          ],
+        }),
+      ],
+    },
   ],
 };

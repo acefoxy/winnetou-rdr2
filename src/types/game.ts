@@ -19,6 +19,8 @@ export type LightingMood = 'golden_hour' | 'moody_overcast';
 
 export type PlayerCharacterId = 'old_shatterhand' | 'old_firehand' | 'winnetou';
 
+export type HorseTier = 'none' | 'mustang' | 'hatatitla' | 'iltschi';
+
 export type SquadCommand = 'follow' | 'stealth' | 'attack';
 
 export type QualityLevel = 'low' | 'medium' | 'high' | 'ultra';
@@ -130,6 +132,7 @@ export interface SaveSlotData {
   inventory: InventoryState;
   discoveredLandmarks: string[];
   unlockedCodexIds: string[];
+  horseTier?: HorseTier;
   syncedViewpoints?: string[];
   tribeReputations?: Record<string, number>;
   sabotagedCamps?: string[];

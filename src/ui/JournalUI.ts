@@ -1,4 +1,4 @@
-import { ALL_BOOKS } from '../data/books';
+import { ALL_BOOKS, ALL_MISSIONS } from '../data/books';
 import { CHARACTER_LIST } from '../data/characters';
 import { CODEX_ENTRIES } from '../data/codex';
 import { VIEWPOINTS } from '../data/viewpoints';
@@ -39,7 +39,7 @@ export class JournalUI {
     const tabs = document.createElement('div');
     tabs.className = 'panel-tabs';
     const tabDefs: [typeof this.tab, string][] = [
-      ['books', '12 Boeken (60 Missies)'],
+      ['books', `12 Boeken (${ALL_MISSIONS.length} Missies)`],
       ['tribes', 'Stammen & Uitkijkpunten'],
       ['characters', 'Personages'],
       ['codex', 'Encyclopedie'],
@@ -94,7 +94,7 @@ export class JournalUI {
     if (this.tab === 'books') {
       const summary = document.createElement('p');
       summary.style.marginBottom = '12px';
-      summary.innerHTML = `<strong>Voortgang: ${this.completedIds.size} / 60 missies voltooid</strong> — Klik op <em>Start</em> bij elke missie uit de 12 boeken.`;
+      summary.innerHTML = `<strong>Voortgang: ${this.completedIds.size} / ${ALL_MISSIONS.length} missies voltooid</strong> — Klik op <em>Start</em> bij elke missie uit de 12 boeken.`;
       this.content.appendChild(summary);
 
       const grid = document.createElement('div');
@@ -105,7 +105,7 @@ export class JournalUI {
         const doneCount = book.missions.filter((m) => this.completedIds.has(m.id)).length;
         card.innerHTML = `
           <h3>Boek ${book.number}: ${book.title}</h3>
-          <div class="book-meta">${book.originalTitle} · ${doneCount}/5 missies</div>
+          <div class="book-meta">${book.originalTitle} · ${doneCount}/${book.missions.length} missies</div>
           <p style="font-size:0.78rem;margin-bottom:8px;line-height:1.35">${book.summary}</p>
         `;
         for (const m of book.missions) {
@@ -188,7 +188,7 @@ export class JournalUI {
             <strong>C</strong>: Hurken / Sluipen<br/>
             <strong>Tab</strong>: Wapenwiel (Berendoder, Henrystutzen, Zilverbuks, enz.)<br/>
             <strong>M</strong>: Interactieve Landkaart &amp; Grote Atlas (6 regio's &amp; snelreizen)<br/>
-            <strong>J</strong>: Kroniekboek (alle 12 boeken &amp; 60 missies)<br/>
+            <strong>J</strong>: Kroniekboek (alle 12 boeken &amp; ${ALL_MISSIONS.length} missies)<br/>
             <strong>K</strong>: Kampvuur aanleggen (eten braden, wapens reinigen, opslaan)<br/>
             <strong>1 / 2 / 3</strong>: Metgezel-commando (Volg / Sluip / Aanval)<br/>
             <strong>V</strong>: Camerastandpunt wisselen (3e persoon / dichtbij / 1e persoon)<br/>

@@ -334,5 +334,33 @@ export const BOOK_11_BEDOEIENEN: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b11_m06_oase_sahara',
+      bookId: 11,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Zandstorm bij de Bedoeïenenoase',
+      subtitle: 'De laatste jacht met Krüger Bei door de Sahara',
+      summary:
+        'Nog één keer doorkruisen Old Shatterhand, Winnetou en de machtige Krüger Bei de hete duinen van de Sahara om de laatste bondgenoten van de Meltons uit te schakelen.',
+      region: 'sahara',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'kruger_bei'],
+      timeOfDay: 16.0,
+      weather: 'sandstorm',
+      startPos: { x: 60, z: 0 },
+      rewards: { money: 170, honor: 24 },
+      stages: [
+        stage('b11_m06_s1', 'track', 'Kameelsporen in de Duinen', 'Volg het spoor van Meltons handlangers voordat de zandstorm alles uitwist.', lmPos('melton_dune_pass', 30, 32), { trackStart: { x: 75, z: -15 } }),
+        stage('b11_m06_s2', 'hunt', 'Woestijnproviand', 'Vind voedsel bij de rand van de oase.', lmPos('bedouin_oasis', -25, 22), { wildlifeType: 'camel', count: 1, radius: 42 }),
+        stage('b11_m06_s3', 'mounted_chase', 'Rit door de Duinenpas', 'Galoppeer naast Krüger Bei de duinenpas in.', lmPos('melton_dune_pass', 0, 8), { radius: 26 }),
+        stage('b11_m06_s4', 'combat', 'Bedoeïenen-overvallers', 'Breek door de laatste linie in het zand.', lmPos('melton_dune_pass', 0, -4), { enemyGroup: enemies('Woestijnrovers', 'bedouin', 5) }),
+        stage('b11_m06_s5', 'dialogue', 'Krüger Bei\'s Eeuwige Vriendschap', 'Afscheid aan de rand van de Sahara.', lmPos('kruger_bei_palace', 0, 12), {
+          dialogueLines: [
+            line('Krüger Bei', 'Mijn paleis staat altijd open voor Winnetou en Old Shatterhand. Goede reis naar het Wilde Westen!', 'Machtige Bei van Tunis', '#d4a853'),
+          ],
+        }),
+      ],
+    },
   ],
 };

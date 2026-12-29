@@ -343,5 +343,45 @@ export const BOOK_05_OASE_LLANO: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b05_m06_stakers_llano',
+      bookId: 5,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'De Wegwijzer-Palen van de Llano',
+      subtitle: 'De verraderlijke stakingen van de Llano Estacado herstellen',
+      summary:
+        'De "Stakers" hebben de houten wegwijzerpalen verplaatst om karavanen de dood in te sturen. Met Bloody Fox en je theodoliet zet je de echte route door de woestijn weer uit.',
+      region: 'llano',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'bloody_fox', 'hobble_frank'],
+      timeOfDay: 8.5,
+      weather: 'dust_storm',
+      startPos: { x: -20, z: 65 },
+      rewards: { money: 150, honor: 24 },
+      stages: [
+        stage('b05_m06_s1', 'dialogue', 'Bloody Fox\' Waarschuwing', 'Bloody Fox toont de valse wegwijzers die naar de zoutvlakte leiden.', lmPos('bloody_fox_oasis', -6, 12), {
+          dialogueLines: [
+            line('Bloody Fox', 'De Stakers hebben alle palen verzet. Wie ze volgt verdorst binnen twee dagen in de Llano.', 'Heer der Oase', '#c93a32'),
+            line('Old Shatterhand', 'Met mijn theodoliet en sterrenpeiling zetten we de echte route weer kaarsrecht uit!', 'Westman', '#d4a853'),
+          ],
+        }),
+        stage('b05_m06_s2', 'survey', 'Woestijnroute Uitpeilen (3 Palen)', 'Stel de theodoliet op [F] en zet de drie veilige waterpalen opnieuw uit.', lmPos('geier_stakes', 20, -10), {
+          surveyPoints: [
+            { x: -222, z: 184, label: 'Waterpaal W1 — Cactusoase-Peiling' },
+            { x: -195, z: 162, label: 'Waterpaal W2 — Rode Zandrug' },
+            { x: -168, z: 145, label: 'Waterpaal W3 — Bronnenkoers' },
+          ],
+        }),
+        stage('b05_m06_s3', 'track', 'Spoor van de Stakers', 'Volg de verse sporen van de bende die de karavanen in de val lokte.', lmPos('sioux_llano_camp', 45, 55), { trackStart: { x: -168, z: 145 } }),
+        stage('b05_m06_s4', 'stealth_eavesdrop', 'Valstrik Afluisteren', 'Hurk [C] en beluister het plan van de Stakers bij hun tent.', lmPos('sioux_llano_camp', 18, 22), { stealthRequired: true }),
+        stage('b05_m06_s5', 'disarm_deadeye', 'De Stakers Ontwapenen', 'Schakel de bende uit met Scherpschutterblik [R] (+Eer).', lmPos('sioux_llano_camp', 8, 12), { enemyGroup: enemies('Llano-Stakers', 'bandit', 5, { nonLethalBonus: true }) }),
+        stage('b05_m06_s6', 'dialogue', 'Veilige Passage door de Llano', 'De route naar de Cactusoase is gered.', lmPos('bloody_fox_oasis', 0, 8), {
+          dialogueLines: [
+            line('Bloody Fox', 'Duizenden reizigers danken hun leven aan jullie peiling, Old Shatterhand!', 'Heer der Oase', '#c93a32'),
+          ],
+        }),
+      ],
+    },
   ],
 };

@@ -1,4 +1,4 @@
-import { getBookById, getMissionById, getNextMission } from '../data/books';
+import { ALL_MISSIONS, getBookById, getMissionById, getNextMission } from '../data/books';
 import type { BookDef, MissionDef, MissionStage } from '../types';
 
 export interface MissionProgressSnapshot {
@@ -67,7 +67,7 @@ export class MissionDirector {
   }
 
   getCompletionPercent(): number {
-    return Math.round((this.completedMissionIds.size / 60) * 100);
+    return Math.round((this.completedMissionIds.size / Math.max(1, ALL_MISSIONS.length)) * 100);
   }
 
   exportCompleted(): string[] {

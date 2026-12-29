@@ -44,7 +44,7 @@ export class WeaponWheelUI {
       slot.style.top = `${y}px`;
       slot.innerHTML = `<div style="font-size:1.3rem">${def.icon}</div><div>${def.shortName}</div>`;
       slot.addEventListener('mouseenter', () => {
-        this.centerInfo.innerHTML = `<strong>${def.name}</strong><small style="color:var(--muted)">${unlocked ? def.description.slice(0, 75) + '...' : 'Ontgrendel in Boek 12'}</small>`;
+        this.centerInfo.innerHTML = `<strong>${def.name}</strong><small style="color:var(--muted)">${unlocked ? def.description.slice(0, 75) + '...' : (def.unlockHint ?? 'Ontgrendel verderop in het verhaal')}</small>`;
       });
       slot.addEventListener('click', () => {
         if (!unlocked) return;

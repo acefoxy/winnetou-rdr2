@@ -365,5 +365,33 @@ export const BOOK_08_GOUDZOEKERS: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b08_m06_sneeuwstorm_pas',
+      bookId: 8,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Overleven in de Sneeuwstorm',
+      subtitle: 'Hulp aan de verdwaalde goudzoekers rond Prayer Rock',
+      summary:
+        'Na het ontroerende kerstfeest bij Prayer Rock steekt een bittere sneeuwstorm op. Samen met Carpio en Winnetou spoor je verdwaalde goudzoekers op en jaag je op vlees.',
+      region: 'rockies',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'carpio'],
+      timeOfDay: 14.5,
+      weather: 'snowstorm',
+      startPos: { x: 185, z: 95 },
+      rewards: { money: 145, honor: 24 },
+      stages: [
+        stage('b08_m06_s1', 'track', 'Sporen in de Diepe Sneeuw', 'Activeer Spoorzoekersblik [G] om de verdwaalde migranten terug te vinden.', lmPos('goldseekers_camp', 35, 35), { trackStart: { x: 175, z: 80 } }),
+        stage('b08_m06_s2', 'hunt', 'Winterjacht voor het Kamp', 'Jaag op 1 wapiti-hert in de sneeuw om de hongerige reizigers te voeden.', lmPos('goldseekers_camp', 22, 18), { wildlifeType: 'deer', count: 1, radius: 44 }),
+        stage('b08_m06_s3', 'investigate', 'Gebroken Slee bij de Gletsjer', 'Onderzoek de achtergelaten bagage.', lmPos('goldseekers_camp', 10, 8), { clueText: 'De gouddieven hebben hun eigen makkers in de kou achtergelaten!' }),
+        stage('b08_m06_s4', 'combat', 'Wolven & Plunderaars', 'Bescherm de achtergebleven familie tegen hebzuchtige goudzoekers.', lmPos('goldseekers_camp', -8, -6), { enemyGroup: enemies('Goud-plunderaars', 'bandit', 4, { nonLethalBonus: true }) }),
+        stage('b08_m06_s5', 'dialogue', 'Terug naar Prayer Rock', 'Vrede en naastenliefde overwinnen de bitterste winter.', lmPos('prayer_rock', 0, 10), {
+          dialogueLines: [
+            line('Winnetou', 'Het goud in de bergen is koud, Schar-lih — een goed hart verwarmt beter dan duizend kampvuren.', 'Groot Opperhoofd', '#c93a32'),
+          ],
+        }),
+      ],
+    },
   ],
 };

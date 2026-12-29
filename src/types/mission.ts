@@ -1,5 +1,5 @@
 import type { WeaponId } from './combat';
-import type { PlayerCharacterId, WeatherType } from './game';
+import type { HorseTier, PlayerCharacterId, WeatherType } from './game';
 import type { RegionId } from './world';
 
 export type BookId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -16,7 +16,10 @@ export type StageType =
   | 'mounted_chase'
   | 'defend'
   | 'investigate'
-  | 'cutscene';
+  | 'cutscene'
+  | 'survey'
+  | 'target_practice'
+  | 'river_swim';
 
 export type SetPieceId =
   | 'steam_train'
@@ -87,12 +90,22 @@ export interface MissionStage {
   setPiece?: SetPieceId;
   clueText?: string;
   trackStart?: { x: number; z: number };
+  unlockWeapons?: WeaponId[];
+  unlockHorse?: HorseTier;
+  equipWeapon?: WeaponId;
+  surveyPoints?: { x: number; z: number; label: string }[];
+  herdSize?: number;
+  harvestRequired?: boolean;
+  targets?: { x: number; z: number; label?: string; style?: 'bullseye' | 'cactus' | 'bottle' }[];
+  swimStart?: { x: number; z: number };
 }
 
 export interface MissionReward {
   money: number;
   honor: number;
   unlockWeapon?: WeaponId;
+  unlockWeapons?: WeaponId[];
+  unlockHorse?: HorseTier;
   codexIds?: string[];
   westmanTitle?: string;
 }

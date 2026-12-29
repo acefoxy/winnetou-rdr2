@@ -13,7 +13,8 @@ export class PlayerController {
   public isMounted = false;
   public isCrouching = false;
   public isAiming = false;
-  public equippedWeapon: WeaponId = 'henrystutzen';
+  public isSwimming = false;
+  public equippedWeapon: WeaponId = 'fists';
   public characterId: PlayerCharacterId = 'old_shatterhand';
   private rig: RiggedCharacter;
   private animTime = 0;
@@ -49,14 +50,15 @@ export class PlayerController {
       horse.speed = 0;
       return true;
     }
+    if (horse.tier === 'none' || !horse.group.visible) return false;
     const dist = Math.hypot(this.position.x - horse.position.x, this.position.z - horse.position.z);
     if (dist < 6.5) {
       this.isMounted = true;
       this.isCrouching = false;
-      // Seat rider pelvis (local y=0.88) snugly onto leather saddle seat (horse y=1.46, z=-0.04)
+      // Seat rider pelvis (local y=0.94) directly on leather saddle seat (horse y=1.70, z=-0.04)
       this.position.set(
         horse.position.x - Math.sin(horse.heading) * 0.04,
-        horse.position.y + 0.60,
+        horse.position.y + 0.78,
         horse.position.z - Math.cos(horse.heading) * 0.04
       );
       this.heading = horse.heading;
@@ -82,14 +84,15 @@ export class PlayerController {
     const inputLen = Math.hypot(moveForward, moveRight);
 
     if (this.isMounted) {
-      const targetSpeed = inputLen > 0.1 ? (sprinting ? GAIT_SPEEDS[4] : GAIT_SPEEDS[Math.max(2, horse.state.gait) as 2 | 3 | 4]) : 0;
+      const spdMult = horse.speedMultiplier > 0 ? horse.speedMultiplier : 1.0;
+      const targetSpeed = inputLen > 0.1 ? (sprinting ? GAIT_SPEEDS[4] : GAIT_SPEEDS[Math.max(2, horse.state.gait) as 2 | 3 | 4]) * spdMult : 0;
       horse.state.gait = inputLen > 0.1 ? (sprinting ? 4 : 3) : 0;
       horse.state.updateStamina(dt, inputLen > 0.1);
       if (horse.state.stamina <= 1 && sprinting) {
         horse.state.gait = 2;
       }
 
-      const maxSpd = GAIT_SPEEDS[horse.state.gait];
+      const maxSpd = GAIT_SPEEDS[horse.state.gait] * spdMult;
       const desiredSpd = inputLen > 0.1 ? Math.min(targetSpeed, maxSpd) : 0;
       horse.speed = THREE.MathUtils.lerp(horse.speed, desiredSpd, Math.min(1, dt * 6));
 
@@ -113,10 +116,10 @@ export class PlayerController {
       horse.group.rotation.y = horse.heading;
       horse.animateLegs(dt);
 
-      // Seat rider pelvis (local y=0.88) snugly onto leather saddle seat (horse y=1.46, z=-0.04)
+      // Seat rider pelvis (local y=0.94) directly on leather saddle seat (horse y=1.70, z=-0.04)
       this.position.set(
         horse.position.x - Math.sin(horse.heading) * 0.04,
-        horse.position.y + 0.60,
+        horse.position.y + 0.78,
         horse.position.z - Math.cos(horse.heading) * 0.04
       );
       this.heading = this.isAiming ? Math.atan2(camForwardXZ.x, camForwardXZ.z) : horse.heading;
@@ -126,8 +129,8 @@ export class PlayerController {
       return;
     }
 
-    // On foot
-    const moveSpeed = this.isCrouching ? 3.8 : sprinting && inputLen > 0.1 ? 9.6 : 6.2;
+    // On foot / swimming
+    const moveSpeed = this.isSwimming ? 5.2 : this.isCrouching ? 3.8 : sprinting && inputLen > 0.1 ? 9.6 : 6.2;
     const moveVec = new THREE.Vector3()
       .addScaledVector(camForwardXZ, moveForward)
       .addScaledVector(camRightXZ, moveRight);
@@ -169,6 +172,6 @@ export class PlayerController {
     }
 
     this.group.rotation.y = this.heading;
-    animateCharacter(this.rig, dt, this.speed, false, this.isCrouching, this.isAiming);
+    animateCharacter(this.rig, dt, this.speed, false, this.isCrouching, this.isAiming, this.isSwimming);
   }
 }

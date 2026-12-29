@@ -380,5 +380,34 @@ export const BOOK_06_GEHEIM_SUREHAND: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b06_m06_kolma_puschi',
+      bookId: 6,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Het Geheim van Kolma Puschi',
+      subtitle: 'Apanatschka, Dick Hammerdull & Pitt Holbers in de Rockies',
+      summary:
+        'Na de onthulling aan de Duivelskop verzamelen Old Surehand, Apanatschka, Dick Hammerdull en Pitt Holbers zich voor de verzoening rond het geheime verleden van Kolma Puschi.',
+      region: 'rockies',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'old_surehand', 'dick_hammerdull', 'pitt_holbers'],
+      timeOfDay: 16.5,
+      weather: 'clear',
+      startPos: { x: -200, z: -20 },
+      rewards: { money: 155, honor: 22 },
+      stages: [
+        stage('b06_m06_s1', 'travel', 'Afdaling van de Duivelskop', 'Trek met Old Surehand langs de hellingen van de Duivelskop naar de bergvallei.', lmPos('devils_head', 42, 34)),
+        stage('b06_m06_s2', 'investigate', 'Sporen van Old Wabbles Kamp', 'Doorzoek de verlaten tent op brieven en dagboekpagina\'s.', lmPos('devils_head', 55, 22), { clueText: 'Een vergeelde brief bevestigt eindelijk Old Surehands ware afkomst!' }),
+        stage('b06_m06_s3', 'track', 'Naar de Comanche-wachters', 'Volg het spoor langs de rotsrichel om een hinderlaag te voorkomen.', lmPos('jefferson_post', -36, -42), { trackStart: { x: -185, z: -38 } }),
+        stage('b06_m06_s4', 'duel', 'Afrekening met de Laatste Schurk', 'Ontwapen de huurling die de brieven wil stelen.', lmPos('jefferson_post', -18, -28), { enemyGroup: enemies('Brievendieven', 'bandit', 4, { nonLethalBonus: true }) }),
+        stage('b06_m06_s5', 'dialogue', 'Hereniging der Broeders', 'Dick Hammerdull en Pitt Holbers schieten in de lach terwijl de familie herenigd wordt.', lmPos('jefferson_post', 0, 8), {
+          dialogueLines: [
+            line('Dick Hammerdull', 'Hihaha! Nooit gedacht dat die stijfkoppige Old Surehand ooit zou glimlachen, Pitt!', 'Westman', '#9c6b4e'),
+            line('Winnetou', 'De schaduw van het verleden is geweken. Vrede zij met alle stammen!', 'Groot Opperhoofd', '#c93a32'),
+          ],
+        }),
+      ],
+    },
   ],
 };

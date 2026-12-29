@@ -373,5 +373,35 @@ export const BOOK_02_OLD_SHATTERHAND: BookDef = {
         ),
       ],
     },
+    {
+      id: 'b02_m06_mississippi_spoor',
+      bookId: 2,
+      missionNumber: 0,
+      bookMissionIndex: 6,
+      title: 'Het Mississippi-Spoor van Santer',
+      subtitle: 'Nachtelijke achtervolging langs de rivier & Old Firehands afscheid',
+      summary:
+        'Na de val van Parranoh duiken verse geruchten op over Santer bij de oude oversteekplaats. Old Shatterhand, Winnetou en Old Firehand volgen het spoor door de nevelige kloof.',
+      region: 'canyons',
+      protagonist: 'old_shatterhand',
+      companions: ['winnetou', 'old_firehand', 'sam_hawkens'],
+      timeOfDay: 19.5,
+      weather: 'clear',
+      startPos: { x: 80, z: -20 },
+      rewards: { money: 135, honor: 18 },
+      stages: [
+        stage('b02_m06_s1', 'investigate', 'Bericht bij Fort Niobrara', 'Lees het telegram over een verdachte ruiter bij de Rio Pecos.', lmPos('fort_niobrara', -12, 10), { clueText: 'Santer werd gezien met valse papieren en een gestolen hengst!' }),
+        stage('b02_m06_s2', 'track', 'Kloofspoor bij Schemering', 'Volg de haastige hoefsporen langs de rotswand van de Rio Pecos.', lmPos('rio_pecos_gorge', -20, 12), { trackStart: { x: 95, z: -15 } }),
+        stage('b02_m06_s3', 'stealth_eavesdrop', 'Smoke-signalen Afluisteren', 'Hurk [C] en bespied Santers koeriers bij hun nachtelijk kampvuur.', lmPos('rio_pecos_gorge', 16, -24), { stealthRequired: true }),
+        stage('b02_m06_s4', 'mounted_chase', 'Achtervolging op Hatatitla', 'Galoppeer achter de koerier aan door de nauwe canyon!', lmPos('oil_valley', -30, 15), { radius: 26 }),
+        stage('b02_m06_s5', 'disarm_deadeye', 'Santers Koerier Ontwapenen', 'Ontwapen de bende zonder bloedbad met Scherpschutterblik [R].', lmPos('oil_valley', -20, 0), { enemyGroup: enemies('Santers Koeriers', 'bandit', 4, { nonLethalBonus: true }) }),
+        stage('b02_m06_s6', 'dialogue', 'Opnieuw op Jacht', 'Bespreek het nieuwe spoor naar de Rocky Mountains.', lmPos('oil_valley', -10, 6), {
+          dialogueLines: [
+            line('Winnetou', 'Santer vlucht steeds dieper het gebergte in, Schar-lih. Maar de gerechtigheid haalt hem in.', 'Groot Opperhoofd', '#c93a32'),
+            line('Sam Hawkens', 'Dan trekken we verder noordwaarts — op naar de berenjagers, als ik me niet vergis!', 'Oude Westman', '#a38252'),
+          ],
+        }),
+      ],
+    },
   ],
 };

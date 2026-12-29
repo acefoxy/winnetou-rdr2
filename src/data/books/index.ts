@@ -27,6 +27,15 @@ export const ALL_BOOKS: BookDef[] = [
   BOOK_12_WINNETOU_DOOD,
 ];
 
+// Normalize sequential global missionNumber & per-book bookMissionIndex across all 12 books
+let globalIdx = 1;
+for (const book of ALL_BOOKS) {
+  book.missions.forEach((m, i) => {
+    m.bookMissionIndex = i + 1;
+    m.missionNumber = globalIdx++;
+  });
+}
+
 export const ALL_MISSIONS: MissionDef[] = ALL_BOOKS.flatMap((b) => b.missions);
 
 export const ALL_SIDE_QUESTS: SideQuestDef[] = ALL_BOOKS.map((b) => b.sideQuest);

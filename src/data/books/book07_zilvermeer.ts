@@ -244,6 +244,34 @@ export const BOOK_07_ZILVERMEER: BookDef = {
       ],
     },
     {
+      id: 'b07_m06_tramp_hinderlaag',
+      bookId: 7,
+      missionNumber: 0,
+      bookMissionIndex: 3,
+      title: 'Hinderlaag van Kornel Brinkley',
+      subtitle: 'Old Firehand, Tante Droll & Hobble-Frank houden stand',
+      summary:
+        'Nog vóór Winnetou en Old Shatterhand op het toneel verschijnen, lokt de rode Kornel Brinkley de groep in een nauwe pas. Als Old Firehand verdedig je het kamp tot hulp nabij is.',
+      region: 'prairie',
+      protagonist: 'old_firehand',
+      companions: ['hobble_frank', 'tante_droll', 'thick_jemmy', 'tall_davy'],
+      timeOfDay: 15.0,
+      weather: 'clear',
+      startPos: { x: -120, z: -155 },
+      rewards: { money: 120, honor: 16 },
+      stages: [
+        stage('b07_m06_s1', 'travel', 'Mars richting het Zilvermeer', 'Leid het gezelschap als Old Firehand langs de canyonrand.', lmPos('silver_lake', 110, 80)),
+        stage('b07_m06_s2', 'investigate', 'Sporen van de Tramps', 'Onderzoek de uitgebrande vuren van Brinkleys bende.', lmPos('silver_lake', 85, 65), { clueText: 'Meer dan twintig tramps trekken richting de bergpas!' }),
+        stage('b07_m06_s3', 'stealth_eavesdrop', 'Brinkleys Plan Afluisteren', 'Hurk [C] en beluister waar Kornel Brinkley zijn hinderlaag legt.', lmPos('silver_lake', 62, 52), { stealthRequired: true }),
+        stage('b07_m06_s4', 'defend', 'De Pas Verdedigen', 'Sla de aanval van de Tramps af met Tante Droll en Hobble-Frank!', lmPos('silver_lake', 54, 42), { enemyGroup: enemies('Brinkleys Tramps', 'tramp', 5) }),
+        stage('b07_m06_s5', 'dialogue', 'Hoop aan de Horizon', 'In de verte klinkt het donderen van twee bekende hengsten — Iltschi en Hatatitla!', lmPos('silver_lake', 48, 36), {
+          dialogueLines: [
+            line('Old Firehand', 'Hou vol, mannen! Die ruiters op de heuvelkam — dat zijn Winnetou en Old Shatterhand!', 'Leider der Pelsjagers', '#b55635'),
+          ],
+        }),
+      ],
+    },
+    {
       id: 'b07_m04_intrede_winnetou',
       bookId: 7,
       missionNumber: 34,

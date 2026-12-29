@@ -1,3 +1,4 @@
+import { ALL_MISSIONS } from '../data/books';
 import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS } from '../engine/DifficultyManager';
 import { QUALITY_ORDER, QUALITY_PRESETS } from '../engine/QualityManager';
 import { SaveSystem } from '../systems/SaveSystem';
@@ -82,7 +83,7 @@ export class UIManager {
         <h1>WINNETOU</h1>
         <div class="title-sub">Kronieken van het Wilde Westen</div>
         <p class="title-desc">
-          Alle twaalf Karl May-boeken — 60 uitgebreide missies over zes open-wereldregio's:
+          Alle twaalf Karl May-boeken — ${ALL_MISSIONS.length} uitgebreide missies over zes open-wereldregio's:
           van St. Louis en de Grote Prairie tot de Llano Estacado, de Duivelskop, het Zilvermeer,
           de Rotsvesting in Sonora, Tunis &amp; de Sahara en Mount Winnetou.
         </p>

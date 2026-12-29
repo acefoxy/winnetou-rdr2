@@ -1,4 +1,6 @@
+import { ALL_MISSIONS } from '../data/books';
 import { WEAPONS } from '../data/weapons';
+import type { SurveyTransitState } from '../systems/SurveySystem';
 import type { CoreStats, HonorState, InventoryState, MissionDef, MissionStage, SquadCommand, WeatherType, WeaponId } from '../types';
 import { Minimap, type MinimapRenderData } from './Minimap';
 
@@ -22,6 +24,7 @@ export class HUD {
   private locationBanner: HTMLElement;
   private honorWrap: HTMLElement;
   private toastStack: HTMLElement;
+  private surveyOverlay: HTMLElement;
   private bannerTimer = 0;
   private honorTimer = 0;
 
@@ -107,9 +110,14 @@ export class HUD {
     this.letterboxBot = document.createElement('div');
     this.letterboxBot.className = 'cinema-bar cinema-bot';
 
+    this.surveyOverlay = document.createElement('div');
+    this.surveyOverlay.className = 'survey-transit-overlay';
+    this.surveyOverlay.style.display = 'none';
+
     this.element.append(
       this.letterboxTop,
       this.letterboxBot,
+      this.surveyOverlay,
       this.crosshair,
       this.topLeftBar,
       this.stealthBadge,
@@ -187,9 +195,34 @@ export class HUD {
       fps: number;
       stealthLabel?: string;
       contextPrompt?: string;
+      surveyTransit?: SurveyTransitState | null;
       minimap: MinimapRenderData;
     }
   ): void {
+    if (data.surveyTransit?.active) {
+      const st = data.surveyTransit;
+      const pct = Math.round((1 - st.alignmentError) * 100);
+      const bx = Math.round(st.sightYawOffset * 180);
+      const by = Math.round(st.sightPitchOffset * 140);
+      this.surveyOverlay.style.display = 'flex';
+      this.surveyOverlay.innerHTML = `
+        <div class="transit-scope ${st.aligned ? 'aligned' : ''}">
+          <div class="transit-cross-h"></div>
+          <div class="transit-cross-v"></div>
+          <div class="transit-target-dot" style="transform:translate(${-bx}px,${-by}px)"></div>
+          <div class="transit-bearing">${st.bearingDeg}° · ${st.distanceYd} yd · ${st.elevationFt >= 0 ? '+' : ''}${st.elevationFt} ft</div>
+        </div>
+        <div class="transit-panel">
+          <div><strong>📐 Landmeten (${st.pointIndex}/${st.totalPoints})</strong> — ${st.label}</div>
+          <div class="transit-bar"><div class="transit-fill ${st.aligned ? 'aligned' : ''}" style="width:${pct}%"></div></div>
+          <div style="font-size:0.8rem;color:${st.aligned ? '#9af084' : '#f0d8a0'}">
+            ${st.aligned ? '✓ Uitgelijnd! Druk [Spatie] of klik om piketpaal te slaan' : 'Richt met muis of [WASD] op de jalonstok · [Esc/F] Sluiten'}
+          </div>
+        </div>
+      `;
+    } else {
+      this.surveyOverlay.style.display = 'none';
+    }
     this.qualityBadge.innerHTML = `⚙️ <strong style="color:var(--gold)">${data.qualityLabel}</strong> · <span>${data.fps} FPS</span>`;
     this.diffBadge.innerHTML = `⚔️ <strong style="color:var(--gold)">${data.difficultyLabel}</strong>`;
     if (data.stealthLabel) {
@@ -230,7 +263,7 @@ export class HUD {
 
     this.topRight.innerHTML = `
       <div class="hud-card">
-        <div class="book-tag">Boek ${data.mission.bookId}/12 · Missie ${data.mission.missionNumber}/60 · ${data.protagonistName}</div>
+        <div class="book-tag">Boek ${data.mission.bookId}/12 · Missie ${data.mission.missionNumber}/${ALL_MISSIONS.length} · ${data.protagonistName}</div>
         <div class="mission-title">${data.mission.title}</div>
         <div class="objective-text">${data.stage ? data.stage.objectiveText : 'Missie voltooid!'}</div>
       </div>
