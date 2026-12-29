@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS } from '../data/characters';
-import type { PlayerCharacterId, WeaponId } from '../types';
+import type { PlayerCharacterId, SolidCollider, WeaponId } from '../types';
+import { resolveHorizontalCollision } from '../world/Collision';
 import { animateCharacter, buildCharacterMesh, type RiggedCharacter } from './CharacterMeshBuilder';
 import type { HorseController } from './HorseController';
 import { GAIT_SPEEDS } from './HorseLogic';
@@ -78,7 +79,8 @@ export class PlayerController {
     camRightXZ: THREE.Vector3,
     horse: HorseController,
     getTerrainHeight: (x: number, z: number) => number,
-    worldHalfBound = 550
+    worldHalfBound = 550,
+    colliders: SolidCollider[] = []
   ): void {
     this.animTime += dt;
     const inputLen = Math.hypot(moveForward, moveRight);
@@ -112,6 +114,11 @@ export class PlayerController {
 
       horse.position.x = THREE.MathUtils.clamp(horse.position.x, -worldHalfBound, worldHalfBound);
       horse.position.z = THREE.MathUtils.clamp(horse.position.z, -worldHalfBound, worldHalfBound);
+      if (colliders.length > 0) {
+        const res = resolveHorizontalCollision(horse.position.x, horse.position.z, horse.position.y, 1.05, colliders);
+        horse.position.x = res.x;
+        horse.position.z = res.z;
+      }
       horse.position.y = getTerrainHeight(horse.position.x, horse.position.z);
       horse.group.rotation.y = horse.heading;
       horse.animateLegs(dt);
@@ -153,6 +160,11 @@ export class PlayerController {
 
     this.position.x = THREE.MathUtils.clamp(this.position.x, -worldHalfBound, worldHalfBound);
     this.position.z = THREE.MathUtils.clamp(this.position.z, -worldHalfBound, worldHalfBound);
+    if (colliders.length > 0) {
+      const res = resolveHorizontalCollision(this.position.x, this.position.z, this.position.y, 0.55, colliders);
+      this.position.x = res.x;
+      this.position.z = res.z;
+    }
 
     const groundY = getTerrainHeight(this.position.x, this.position.z);
     if (jumpPressed && this.onGround) {

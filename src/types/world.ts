@@ -151,3 +151,11 @@ export interface TribeDef {
   description: string;
   warSmokePos: { x: number; z: number };
 }
+
+export interface SolidCollider {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  maxY: number;
+}

@@ -142,4 +142,21 @@ describe('Winnetou I (Prisma Pockets) — 6 Actes · 24 Missies · 153 Minimissi
     expect(last.nextMission?.id).toBe('b1_m02_proef_henry');
     expect(dir.completedMissionIds.has('b1_m01_huisleraar')).toBe(true);
   });
+
+  it('places M01 Handelspost shopBundle & M02 start outside building walls', () => {
+    const m1 = getMissionById('b1_m01_huisleraar')!;
+    const shopStage = m1.stages[2];
+    expect(shopStage.type).toBe('interact');
+    expect(shopStage.shopBundle).toBeDefined();
+    expect(shopStage.shopBundle!.cost).toBe(45);
+    expect(shopStage.shopBundle!.items.length).toBeGreaterThanOrEqual(4);
+    // Handelspost wall ends at x=-129.75; porch center is x=-127.5
+    expect(shopStage.targetLocation.x).toBeGreaterThan(-129.5);
+    expect(shopStage.targetLocation.z).toBeCloseTo(362, 1);
+
+    const m2 = getMissionById('b1_m02_proef_henry')!;
+    // Mr. Henry wall ends at x=-129.5; spawn is x=-126, z=344
+    expect(m2.startPos.x).toBeGreaterThan(-129.2);
+    expect(m2.startPos.z).toBeCloseTo(344, 1);
+  });
 });

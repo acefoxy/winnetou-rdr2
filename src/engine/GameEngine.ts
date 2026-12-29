@@ -85,6 +85,7 @@ export class GameEngine {
   private narrator!: NarratorSystem;
   private canonAlias = 'Charley (Greenhorn)';
   private canonItems = new Set<string>();
+  private activeQuestShopPurchase: (() => void) | null = null;
   private waterSplashes: { sprite: THREE.Sprite; life: number; vx: number; vy: number; vz: number }[] = [];
   private eagleMesh: THREE.Group;
   private eagleWings: THREE.Object3D[] = [];
@@ -1121,7 +1122,22 @@ export class GameEngine {
         if (this.mode === 'campfire') this.setMode('playing');
         else {
           this.setMode('campfire');
-          this.ui.campShop.openCampfire(this.inventory);
+          const curStage = this.missions.getCurrentStage();
+          const activeShop =
+            curStage?.shopBundle
+              ? {
+                  bundle: curStage.shopBundle,
+                  onBuy: () => this.completeQuestShopPurchase(curStage.shopBundle!),
+                }
+              : undefined;
+          this.ui.campShop.openCampfire(this.inventory, activeShop);
+        }
+      }
+      if (this.mode === 'shop' && this.activeQuestShopPurchase) {
+        if (this.input.consumeJustPressed('Enter') || this.input.consumeJustPressed('Space')) {
+          const buy = this.activeQuestShopPurchase;
+          this.activeQuestShopPurchase = null;
+          buy();
         }
       }
       if (this.input.consumeJustPressed('Tab')) {
@@ -1161,6 +1177,17 @@ export class GameEngine {
         }
       }
       if (this.input.consumeJustPressed('KeyE')) {
+        const curStage = this.missions.getCurrentStage();
+        if (curStage?.type === 'interact' && !this.player.isMounted) {
+          const d = Math.hypot(
+            this.player.position.x - curStage.targetLocation.x,
+            this.player.position.z - curStage.targetLocation.z
+          );
+          if (d <= Math.max(curStage.radius, 14)) {
+            this.handleContextActionF();
+            return;
+          }
+        }
         if (this.horse.tier === 'none') {
           this.ui.hud.showToast('Je hebt nog geen paard — laat je eerst uitrusten door Sam Hawkens in St. Louis!', 'gold');
         } else if (!this.player.toggleMount(this.horse)) {
@@ -1411,7 +1438,9 @@ export class GameEngine {
               this.cameraCtrl.getForwardXZ(),
               this.cameraCtrl.getRightXZ(),
               this.horse,
-              (x, z) => this.worldManager.getHeightAt(x, z)
+              (x, z) => this.worldManager.getHeightAt(x, z),
+              550,
+              this.worldManager.colliders
             );
           }
         }
@@ -1736,6 +1765,17 @@ export class GameEngine {
           : this.tracking.isHidden
             ? '🌿 VERBORGEN'
             : undefined;
+      const targetDistance = stage
+        ? Math.hypot(
+            this.player.position.x - stage.targetLocation.x,
+            this.player.position.z - stage.targetLocation.z
+          )
+        : undefined;
+      const inInteractRange = Boolean(
+        stage?.type === 'interact' &&
+          targetDistance !== undefined &&
+          targetDistance <= Math.max(stage.radius, 14)
+      );
       this.ui.hud.update(rawDt, {
         stats: this.stats,
         inventory: this.inventory,
@@ -1757,6 +1797,8 @@ export class GameEngine {
         fps: this.fps,
         stealthLabel,
         contextPrompt,
+        targetDistance,
+        inInteractRange,
         surveyTransit: this.survey.getTransitState(),
         swimDuel: this.swimDuel.getSnapshot(),
         minimap: {
@@ -1853,6 +1895,19 @@ export class GameEngine {
     }
   }
 
+  private completeQuestShopPurchase(bundle: NonNullable<import('../types').MissionStage['shopBundle']>): void {
+    const charge = Math.min(this.inventory.money, bundle.cost);
+    this.inventory.money -= charge;
+    this.activeQuestShopPurchase = null;
+    this.audio.playHonorChime(true);
+    this.setMode('playing');
+    this.ui.hud.showToast(
+      `🛒 Basisuitrusting gekocht (-$${charge})! Druk [Tab] voor Bowie-mes, Colt & Verrekijker`,
+      'green'
+    );
+    this.advanceMissionStage();
+  }
+
   private handleContextActionF(): void {
     // -1. Epic 6-phase River Duel actions
     if (this.swimDuel.active) {
@@ -1897,6 +1952,22 @@ export class GameEngine {
         this.player.position.z - activeStage.targetLocation.z
       );
       if (dist <= Math.max(activeStage.radius, 14)) {
+        if (activeStage.shopBundle) {
+          const bundle = activeStage.shopBundle;
+          this.activeQuestShopPurchase = () => this.completeQuestShopPurchase(bundle);
+          this.audio.playUI();
+          this.setMode('shop');
+          this.ui.campShop.openQuestShop(
+            bundle,
+            this.inventory.money,
+            () => this.completeQuestShopPurchase(bundle),
+            () => {
+              this.activeQuestShopPurchase = null;
+              this.setMode('playing');
+            }
+          );
+          return;
+        }
         this.audio.playUI();
         this.ui.hud.showToast(`✓ ${activeStage.title}`, 'green');
         this.advanceMissionStage();
@@ -1992,7 +2063,9 @@ export class GameEngine {
         this.player.position.z - activeStage.targetLocation.z
       );
       if (d <= Math.max(activeStage.radius, 14)) {
-        return `[F] ${activeStage.title}`;
+        return activeStage.shopBundle
+          ? `🛒 [F] of [E] Open Handelspost — ${activeStage.title}`
+          : `⚡ [F] of [E] ${activeStage.title}`;
       }
     }
     const surveyPt = this.survey.findNearbyPoint(this.player.position.x, this.player.position.z, 11);

@@ -26,6 +26,7 @@ export type Fx = Partial<
     | 'addItem'
     | 'rep'
     | 'narrationId'
+    | 'shopBundle'
     | 'timeOfDay'
     | 'weather'
     | 'radius'

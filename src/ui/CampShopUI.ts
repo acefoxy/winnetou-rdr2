@@ -1,4 +1,6 @@
-import type { InventoryState } from '../types';
+import type { InventoryState, MissionStage } from '../types';
+
+export type QuestShopBundle = NonNullable<MissionStage['shopBundle']>;
 
 export interface CampCallbacks {
   onClose: () => void;
@@ -28,13 +30,27 @@ export class CampShopUI {
     this.element.appendChild(this.panel);
   }
 
-  openCampfire(inventory: InventoryState): void {
+  openCampfire(
+    inventory: InventoryState,
+    activeQuestShop?: { bundle: QuestShopBundle; onBuy: () => void }
+  ): void {
     this.element.style.display = 'flex';
+    const questBanner = activeQuestShop
+      ? `
+      <div style="margin-top:12px;background:rgba(143,36,32,0.28);border:2px solid var(--gold);border-radius:4px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <strong style="color:var(--gold)">🛒 Actieve Opdracht: ${activeQuestShop.bundle.title}</strong>
+          <div style="font-size:0.8rem;color:var(--cream)">${activeQuestShop.bundle.subtitle} — $${activeQuestShop.bundle.cost}</div>
+        </div>
+        <button class="btn-rdr primary small" id="camp-quest-buy">Koop Basisuitrusting ($${activeQuestShop.bundle.cost})</button>
+      </div>`
+      : '';
     this.panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 style="font-family:var(--serif);color:var(--gold)">🔥 Kampvuur &amp; Opslaan</h2>
         <button class="btn-rdr small" id="camp-close">Sluiten [K / Esc]</button>
       </div>
+      ${questBanner}
       <p style="color:var(--muted);margin-top:6px;font-size:0.88rem">
         Rauw vlees: ${inventory.provisions.rawMeat} · Gebraden vlees: ${inventory.provisions.cookedMeat} · Koffie: ${inventory.provisions.coffee} · Geld: $${inventory.money}
       </p>
@@ -61,6 +77,9 @@ export class CampShopUI {
     `;
 
     this.panel.querySelector('#camp-close')?.addEventListener('click', () => this.callbacks.onClose());
+    if (activeQuestShop) {
+      this.panel.querySelector('#camp-quest-buy')?.addEventListener('click', () => activeQuestShop.onBuy());
+    }
     this.panel.querySelector('#camp-cook')?.addEventListener('click', () => this.callbacks.onCook());
     this.panel.querySelector('#camp-eat')?.addEventListener('click', () => this.callbacks.onEat());
     this.panel.querySelector('#camp-coffee')?.addEventListener('click', () => this.callbacks.onCoffee());
@@ -72,6 +91,54 @@ export class CampShopUI {
     this.panel.querySelector('#save-1')?.addEventListener('click', () => this.callbacks.onSaveSlot(1));
     this.panel.querySelector('#save-2')?.addEventListener('click', () => this.callbacks.onSaveSlot(2));
     this.panel.querySelector('#save-3')?.addEventListener('click', () => this.callbacks.onSaveSlot(3));
+  }
+
+  openQuestShop(
+    bundle: QuestShopBundle,
+    money: number,
+    onPurchase: () => void,
+    onClose: () => void
+  ): void {
+    this.element.style.display = 'flex';
+    const charge = Math.min(money, bundle.cost);
+    const creditNote =
+      money < bundle.cost
+        ? ` (te weinig contant — op krediet voor $${charge})`
+        : '';
+    const rows = bundle.items
+      .map(
+        (it) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(212,168,83,0.28);border-radius:4px">
+          <div>
+            <strong style="color:var(--cream);font-size:0.9rem">✓ ${it.name}</strong>
+            <div style="font-size:0.76rem;color:var(--muted)">${it.desc}</div>
+          </div>
+          <span style="color:var(--gold);font-size:0.78rem">Inbegrepen</span>
+        </div>`
+      )
+      .join('');
+
+    this.panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div>
+          <h2 style="font-family:var(--serif);color:var(--gold)">🛒 ${bundle.title}</h2>
+          <p style="color:var(--muted);font-size:0.84rem;margin-top:2px">${bundle.subtitle}</p>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:0.75rem;color:var(--muted)">Jouw geld</div>
+          <strong style="color:var(--gold);font-size:1.15rem">$${money}</strong>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin:16px 0">${rows}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid rgba(212,168,83,0.3)">
+        <button class="btn-rdr small" id="quest-shop-close">Sluiten [Esc]</button>
+        <button class="btn-rdr primary" id="quest-shop-buy" style="text-align:center">
+          Koop Basisuitrusting ($${bundle.cost})${creditNote} &amp; Voltooi Opdracht [Enter]
+        </button>
+      </div>
+    `;
+    this.panel.querySelector('#quest-shop-buy')?.addEventListener('click', () => onPurchase());
+    this.panel.querySelector('#quest-shop-close')?.addEventListener('click', () => onClose());
   }
 
   close(): void {

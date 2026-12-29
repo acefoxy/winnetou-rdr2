@@ -260,21 +260,21 @@ export const ACT_06_MISSIONS: MissionDef[] = [
       ),
       go(
         'Terugrit naar St. Louis',
-        'Rijd op Hatatitla met Sam Hawkens, Will Parker en Dick Stone terug door de hoofdstraat.',
-        at('st_louis', 8, -14)
+        'Rijd op Hatatitla met Sam Hawkens, Will Parker en Dick Stone terug naar Mr. Henry\'s smederij.',
+        at('st_louis', -7.5, -6)
       ),
       say(
         'Verslag in Mr. Henry\'s smederij',
         'De oude geweermaker luistert met glinsterende ogen naar het verhaal van Klekih-petra en Winnetou.',
-        at('st_louis', 14, -18),
+        at('st_louis', -7.5, -6),
         [
           ['Mr. Henry', 'Ik zag het meteen toen je als groentje binnenstapte! En nu is hij eindelijk helemaal af...'],
         ]
       ),
       act(
         'De echte 25-schots Henrystutzen ontvangen',
-        'Neem het voltooide meesterwerk van Mr. Henry in ontvangst [F]!',
-        at('st_louis', 14, -18),
+        'Neem het voltooide meesterwerk van Mr. Henry in ontvangst [F] of [E]!',
+        at('st_louis', -7.5, -6),
         { unlockWeapons: ['henrystutzen'], equipWeapon: 'henrystutzen' }
       ),
       shoot(

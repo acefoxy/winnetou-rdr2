@@ -217,6 +217,8 @@ export class HUD {
       fps: number;
       stealthLabel?: string;
       contextPrompt?: string;
+      targetDistance?: number;
+      inInteractRange?: boolean;
       surveyTransit?: SurveyTransitState | null;
       swimDuel?: SwimDuelSnapshot | null;
       minimap: MinimapRenderData;
@@ -316,12 +318,18 @@ export class HUD {
     const etappeLine = data.stage
       ? `<div style="font-size:0.74rem;color:var(--gold);margin-top:2px">Etappe ${(data.stageIndex ?? 0) + 1}/${data.mission.stages.length} · ${data.stage.title}</div>`
       : '';
+    const distPill = data.inInteractRange
+      ? `<div style="margin-top:5px;font-size:0.76rem;font-weight:bold;color:#9af084">📍 Hier — druk [F] of [E]</div>`
+      : data.targetDistance !== undefined
+        ? `<div style="margin-top:5px;font-size:0.75rem;color:var(--gold)">📍 ${Math.round(data.targetDistance)} m</div>`
+        : '';
     this.topRight.innerHTML = `
       <div class="hud-card">
         <div class="book-tag">Winnetou I · Missie ${data.mission.missionNumber}/${ALL_MISSIONS.length} · ${displayAlias}</div>
         <div class="mission-title">${data.mission.title}</div>
         ${etappeLine}
         <div class="objective-text">${data.stage ? data.stage.objectiveText : 'Missie voltooid!'}</div>
+        ${distPill}
       </div>
       <div class="hud-stats-row">
         <span>$${data.inventory.money}</span>

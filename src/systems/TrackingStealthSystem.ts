@@ -30,20 +30,30 @@ export class TrackingStealthSystem {
     this.scene = scene;
     this.scene.add(this.trackGroup);
 
-    // Subtle ground target ring (no tall vertical beam blocking architecture)
+    // Ground ring + bobbing golden 3D diamond beacon so porches/doors are unmistakable!
     this.waypointBeacon = new THREE.Group();
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(2.0, 2.7, 32),
       new THREE.MeshBasicMaterial({
         color: 0xf2c14e,
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.68,
         side: THREE.DoubleSide,
       })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.22;
-    this.waypointBeacon.add(ring);
+    const diamond = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.MeshBasicMaterial({
+        color: 0xf2c14e,
+        transparent: true,
+        opacity: 0.92,
+      })
+    );
+    diamond.position.y = 4.45;
+    diamond.scale.set(0.85, 1.5, 0.85);
+    this.waypointBeacon.add(ring, diamond);
     this.waypointBeacon.visible = false;
     this.scene.add(this.waypointBeacon);
 
@@ -177,6 +187,10 @@ export class TrackingStealthSystem {
     if (this.waypointBeacon.visible) {
       const s = 1 + Math.sin(elapsed * 3) * 0.1;
       this.waypointBeacon.children[0].scale.set(s, s, 1);
+      if (this.waypointBeacon.children[1]) {
+        this.waypointBeacon.children[1].position.y = 4.45 + Math.sin(elapsed * 3.5) * 0.45;
+        this.waypointBeacon.children[1].rotation.y = elapsed * 1.9;
+      }
     }
     if (this.trackGroup.visible) {
       this.trackGroup.children.forEach((child, idx) => {

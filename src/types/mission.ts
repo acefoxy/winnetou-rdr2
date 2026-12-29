@@ -105,6 +105,12 @@ export interface MissionStage {
   harvestRequired?: boolean;
   targets?: { x: number; z: number; label?: string; style?: 'bullseye' | 'cactus' | 'bottle' }[];
   swimStart?: { x: number; z: number };
+  shopBundle?: {
+    title: string;
+    subtitle: string;
+    cost: number;
+    items: { name: string; desc: string }[];
+  };
 }
 
 export interface MissionReward {

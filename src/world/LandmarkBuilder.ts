@@ -5,7 +5,7 @@ import { getViewpointsForRegion } from '../data/viewpoints';
 import { AssetLibrary } from '../engine/AssetLibrary';
 import { MaterialRegistry } from '../engine/MaterialRegistry';
 import { TextureFactory } from '../engine/TextureFactory';
-import type { ClimbableVolume, LandmarkDef, RegionId, TribeId } from '../types';
+import type { ClimbableVolume, LandmarkDef, RegionId, SolidCollider, TribeId } from '../types';
 import { batchStaticGroup, buildMesaCliffGeometry, buildOrganicBoulderGeometry } from './StaticBatcher';
 import { getTerrainHeight } from './TerrainMath';
 
@@ -29,6 +29,7 @@ export interface LandmarkBuildResult {
   oilFires: THREE.Mesh[];
   windmills: THREE.Object3D[];
   climbables: ClimbableVolume[];
+  colliders: SolidCollider[];
   smokePlumes: SmokePlumeVisual[];
   steamTrain?: { group: THREE.Group; t: number };
   steamboat?: { group: THREE.Group; wheel: THREE.Mesh; t: number };
@@ -219,6 +220,7 @@ function makeCoveredWagon(): THREE.Group {
     g.add(rib);
   }
   addContactShadow(g, 0, 0, 0, 3.6, 5.8);
+  g.userData.solidCollider = { halfW: 1.15, halfD: 2.3, height: 2.6 };
   return g;
 }
 
@@ -605,6 +607,7 @@ function makeWesternBuilding(
     sign.position.set(0, h + 0.95, d * 0.5 + 0.36);
     b.add(sign);
   }
+  b.userData.solidCollider = { halfW: w * 0.5, halfD: d * 0.5, height: h };
   return b;
 }
 
@@ -929,10 +932,34 @@ export class LandmarkBuilder {
     if (steamTrain) steamTrain.group.userData.dynamic = true;
     if (steamboat) steamboat.group.userData.dynamic = true;
 
+    // Collect world-space AABB colliders BEFORE static batching merges the meshes!
+    const colliders: SolidCollider[] = [];
+    group.updateMatrixWorld(true);
+    const corner = new THREE.Vector3();
+    group.traverse((obj) => {
+      const sc = obj.userData.solidCollider as { halfW: number; halfD: number; height: number } | undefined;
+      if (!sc) return;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const sx of [-sc.halfW, sc.halfW]) {
+        for (const sz of [-sc.halfD, sc.halfD]) {
+          corner.set(sx, 0, sz).applyMatrix4(obj.matrixWorld);
+          if (corner.x < minX) minX = corner.x;
+          if (corner.x > maxX) maxX = corner.x;
+          if (corner.z < minZ) minZ = corner.z;
+          if (corner.z > maxZ) maxZ = corner.z;
+        }
+      }
+      corner.set(0, 0, 0).applyMatrix4(obj.matrixWorld);
+      colliders.push({ minX, maxX, minZ, maxZ, maxY: corner.y + sc.height });
+    });
+
     // Batch ALL static landmark architecture into ~20 draw calls (was 1,500+!)
     batchStaticGroup(group, true);
 
-    return { group, campfires, oilFires, windmills, climbables, smokePlumes, steamTrain, steamboat };
+    return { group, campfires, oilFires, windmills, climbables, colliders, smokePlumes, steamTrain, steamboat };
   }
 
   private static buildLandmark(
@@ -1125,10 +1152,12 @@ export class LandmarkBuilder {
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.2, len), woodDark);
         w.position.set(wx, wy, wz);
         w.castShadow = true;
+        w.userData.solidCollider = { halfW: 0.55, halfD: len * 0.5, height: 5.2 };
         g.add(w);
       }
       const backW = new THREE.Mesh(new THREE.BoxGeometry(40, 5.2, 1.1), woodDark);
       backW.position.set(0, 2.6, -19);
+      backW.userData.solidCollider = { halfW: 20, halfD: 0.55, height: 5.2 };
       g.add(backW);
 
       const mainHall = makeWesternBuilding(14, 6.4, 10, woodLight, lm.name, lm.type === 'fort' ? 'GARNIZOEN' : 'HOOFDHOEVE', 0x543822, lm.type === 'fort');
@@ -1188,6 +1217,7 @@ export class LandmarkBuilder {
         m.position.set(t.x, t.y, t.z);
         m.castShadow = true;
         m.receiveShadow = true;
+        m.userData.solidCollider = { halfW: t.w * 0.5, halfD: t.d * 0.5, height: t.h };
         g.add(m);
 
         // Low rounded adobe parapet coping along roof edges

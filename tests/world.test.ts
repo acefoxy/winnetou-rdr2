@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_ORDER, REGIONS } from '../src/data/regions';
+import { resolveHorizontalCollision } from '../src/world/Collision';
 import { getTerrainHeight, getTerrainSlope } from '../src/world/TerrainMath';
 
 describe('Multi-Region TerrainGenerator Math', () => {
@@ -27,5 +28,31 @@ describe('Multi-Region TerrainGenerator Math', () => {
     const pCenter = getTerrainHeight('canyons', pueblo.x, pueblo.z);
     const pOffset = getTerrainHeight('canyons', pueblo.x - 10, pueblo.z + 10);
     expect(Math.abs(pCenter - pOffset)).toBeLessThan(0.01);
+  });
+
+  it('blocks horizontal movement through solid buildings while allowing sliding and rooftop parkour', () => {
+    const house = [{ minX: -139.25, maxX: -129.75, minZ: 356, maxZ: 368, maxY: 5.8 }];
+
+    // Trying to walk west into Handelspost wall pushes back outside x >= -129.2
+    const hit = resolveHorizontalCollision(-130.0, 362, 0, 0.55, house);
+    expect(hit.collided).toBe(true);
+    expect(hit.x).toBeCloseTo(-129.2, 4);
+    expect(hit.z).toBeCloseTo(362, 4);
+
+    // Walking along the wall slides smoothly in Z
+    const slide = resolveHorizontalCollision(-129.4, 363.5, 0, 0.55, house);
+    expect(slide.collided).toBe(true);
+    expect(slide.x).toBeCloseTo(-129.2, 4);
+    expect(slide.z).toBeCloseTo(363.5, 4);
+
+    // Deep inside box pushes cleanly to the nearest edge
+    const inside = resolveHorizontalCollision(-130.5, 362, 0, 0.55, house);
+    expect(inside.collided).toBe(true);
+    expect(inside.x).toBeCloseTo(-129.2, 4);
+
+    // Standing on rooftop (y >= maxY) is allowed for parkour!
+    const roof = resolveHorizontalCollision(-134, 362, 6.0, 0.55, house);
+    expect(roof.collided).toBe(false);
+    expect(roof.x).toBe(-134);
   });
 });

@@ -1,3 +1,44 @@
 {
-  "entries": {}
+  "entries": {
+    "b1_proloog_rode_man": {
+      "id": "b1_proloog_rode_man",
+      "chunks": [
+        {
+          "index": 0,
+          "file": "./assets/audio/narration/b1_proloog_rode_man_p00.mp3",
+          "hash": "36324a4296de4c2b"
+        },
+        {
+          "index": 1,
+          "file": "./assets/audio/narration/b1_proloog_rode_man_p01.mp3",
+          "hash": "a41553c550b136a6"
+        },
+        {
+          "index": 2,
+          "file": "./assets/audio/narration/b1_proloog_rode_man_p02.mp3",
+          "hash": "193b45ade12b7e35"
+        }
+      ]
+    },
+    "b1_st_louis_huisleraar": {
+      "id": "b1_st_louis_huisleraar",
+      "chunks": [
+        {
+          "index": 0,
+          "file": "./assets/audio/narration/b1_st_louis_huisleraar_p00.mp3",
+          "hash": "c54ea0e3efa8ee8d"
+        },
+        {
+          "index": 1,
+          "file": "./assets/audio/narration/b1_st_louis_huisleraar_p01.mp3",
+          "hash": "1624321286d7e531"
+        },
+        {
+          "index": 2,
+          "file": "./assets/audio/narration/b1_st_louis_huisleraar_p02.mp3",
+          "hash": "3ece527b83eab949"
+        }
+      ]
+    }
+  }
 }

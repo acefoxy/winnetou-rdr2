@@ -8,6 +8,7 @@ import type {
   QualityPreset,
   RegionId,
   SetPieceId,
+  SolidCollider,
   TribeId,
 } from '../types';
 import { FoliageSpawner, SHARED_FOLIAGE_SUN_DIR } from './FoliageSpawner';
@@ -20,6 +21,7 @@ import { getTerrainHeight, samplePolyline } from './TerrainMath';
 export class WorldManager {
   public currentRegionId: RegionId = 'prairie';
   public climbables: ClimbableVolume[] = [];
+  public colliders: SolidCollider[] = [];
   private scene: THREE.Scene;
   private regionGroup: THREE.Group | null = null;
   private horizon: HorizonBackdrop | null = null;
@@ -64,6 +66,7 @@ export class WorldManager {
     this.oilFires = built.oilFires;
     this.windmills = built.windmills;
     this.climbables = built.climbables;
+    this.colliders = built.colliders;
     this.smokePlumes = built.smokePlumes;
     this.steamTrain = built.steamTrain;
     this.steamboat = built.steamboat;

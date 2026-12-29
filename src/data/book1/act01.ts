@@ -34,25 +34,39 @@ export const ACT_01_MISSIONS: MissionDef[] = [
       ),
       go(
         'Door de havenstraat van St. Louis',
-        'Loop te voet langs de bakstenen gebouwen naar de handelspost in de hoofdstraat.',
-        at('st_louis', -8, 12),
+        'Loop te voet de hoofdstraat in naar de veranda van de HANDELSPOST links van de weg.',
+        at('st_louis', -7.5, 12),
         { narrationId: 'b1_st_louis_huisleraar' }
       ),
       act(
         'Basisuitrusting kopen',
-        'Koop leren kledij, een veldfles, kompas, verrekijker, Bowie-mes en een Colt-revolver bij de handelspost [F].',
-        at('st_louis', -10, -2),
-        { unlockWeapons: ['bowie_knife', 'colt_revolver', 'binoculars'] }
+        'Druk op [F] of [E] voor de HANDELSPOST om je basisuitrusting ($45) te kopen.',
+        at('st_louis', -7.5, 12),
+        {
+          unlockWeapons: ['bowie_knife', 'colt_revolver', 'binoculars'],
+          shopBundle: {
+            title: 'Handelspost van St. Louis',
+            subtitle: 'Basisuitrusting voor de grote prairie',
+            cost: 45,
+            items: [
+              { name: 'Leren kledij & laarzen', desc: 'Stevige prairie-uitrusting voor weer en wind' },
+              { name: 'Veldfles & zakkompas', desc: 'Onmisbaar voor lange tochten door de wildernis' },
+              { name: 'Verrekijker', desc: 'Verken kuddes en kampen van veraf ([Tab])' },
+              { name: 'Bowie-mes', desc: 'Zwaar jachtmes voor wildernis en nabijgevecht' },
+              { name: 'Colt Revolver', desc: 'Zesschots revolver uit het Wilde Westen' },
+            ],
+          },
+        }
       ),
       go(
         'Naar Mr. Henry\'s geweersmederij',
-        'Loop verder de straat in naar het bord van de beroemde geweermaker Mr. Henry.',
-        at('st_louis', 12, -16)
+        'Loop links langs de gebouwen door naar de veranda van MR. HENRY — GEWEERSMEDERIJ.',
+        at('st_louis', -7.5, -6)
       ),
       say(
         'Eerste ontmoeting met Mr. Henry',
         'Maak kennis met de goedhartige geweermaker met zijn koperen brilletje en leren schort.',
-        at('st_louis', 14, -18),
+        at('st_louis', -7.5, -6),
         [
           ['Mr. Henry', 'Hm, weer zo\'n groen blaadje uit het oude Europa! En wat denk jij met zo\'n net pakje op de prairie te beginnen, mijn jongen?'],
           ['Charley', 'Ik wil eerlijk werk vinden als landmeter, Mr. Henry — en ik wil leren schieten met een echt geweer.'],
@@ -69,7 +83,7 @@ export const ACT_01_MISSIONS: MissionDef[] = [
       summary:
         'Mr. Henry laat Charley zijn 20-ponds dubbelloops Berendoder testen op 100 en 200 meter, schenkt hem het geweer en toont hem zijn geheime 25-schots Henrystutzen-prototype.',
       region: 'prairie',
-      start: { x: -106, z: 332 },
+      start: { x: -126, z: 344 },
       time: 16.5,
       companions: ['mr_henry'],
       money: 35,
@@ -79,8 +93,8 @@ export const ACT_01_MISSIONS: MissionDef[] = [
     [
       act(
         'De 20-ponds Berendoder optillen',
-        'Pak de loodzware dubbelloops Berendoder op de werkbank op en voel de balans [F].',
-        at('st_louis', 14, -18),
+        'Pak de loodzware dubbelloops Berendoder op de werkbank op en voel de balans [F] of [E].',
+        at('st_louis', -7.5, -6),
         { unlockWeapons: ['baerentoeter'], equipWeapon: 'baerentoeter', narrationId: 'b1_berendoder_henry' }
       ),
       shoot(
@@ -98,7 +112,7 @@ export const ACT_01_MISSIONS: MissionDef[] = [
       say(
         'Mr. Henry schenkt de Berendoder',
         'De oude geweermaker staat versteld van Charley\'s vaste hand.',
-        at('st_louis', 14, -18),
+        at('st_louis', -7.5, -6),
         [
           ['Mr. Henry', 'Bij mijn ziel, jonge kerel! Die vijf kogels zaten in een kring niet groter dan een daalder! Neem die Berendoder — hij hoort bij jouw vuist en oog.'],
           ['Charley', 'Maar Mr. Henry, dat geweer is een fortuin waard...'],
@@ -107,13 +121,13 @@ export const ACT_01_MISSIONS: MissionDef[] = [
       ),
       act(
         'Het geheime Henrystutzen-prototype',
-        'Bekijk de 25-schots Henrystutzen die nog niet helemaal af is en doe drie proefschoten (blijft bij Mr. Henry) [F].',
-        at('st_louis', 18, -14)
+        'Bekijk de 25-schots Henrystutzen die nog niet helemaal af is en doe drie proefschoten (blijft bij Mr. Henry) [F] of [E].',
+        at('st_louis', -7.5, -10)
       ),
       say(
         'Aanbeveling bij Mr. Bancroft',
-        'Mr. Henry stuurt Charley naar hoofdingenieur Bancroft van de Atlantic & Pacific Railroad.',
-        at('st_louis', -6, -10),
+        'Mr. Henry stuurt Charley naar hoofdingenieur Bancroft bij de Bank van St. Louis.',
+        at('st_louis', 7.5, 12),
         [
           ['Mr. Henry', 'Meneer Bancroft zoekt een knappe kop voor zijn landmeters. Zeg maar dat Henry je stuurt — en als je terugkomt, ligt je echte Henrystutzen klaar!'],
           ['Bancroft', 'Met zulke cijfers en Mr. Henry\'s woord bent u aangenomen. Meld u morgen bij Sam Hawkens aan de rand van de stad.'],
