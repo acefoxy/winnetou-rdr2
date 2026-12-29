@@ -1,0 +1,128 @@
+{
+  "generatedAt": "2026-12-29T10:35:32.776Z",
+  "textures": {
+    "aerial_grass_rock": {
+      "diff": "./assets/textures/aerial_grass_rock/diff.webp",
+      "nor": "./assets/textures/aerial_grass_rock/nor.webp",
+      "rough": "./assets/textures/aerial_grass_rock/rough.webp"
+    },
+    "aerial_rocks_02": {
+      "diff": "./assets/textures/aerial_rocks_02/diff.webp",
+      "nor": "./assets/textures/aerial_rocks_02/nor.webp",
+      "rough": "./assets/textures/aerial_rocks_02/rough.webp"
+    },
+    "aerial_sand": {
+      "diff": "./assets/textures/aerial_sand/diff.webp",
+      "nor": "./assets/textures/aerial_sand/nor.webp",
+      "rough": "./assets/textures/aerial_sand/rough.webp"
+    },
+    "boulder_rock": {
+      "diff": "./assets/textures/boulder_rock/diff.webp",
+      "nor": "./assets/textures/boulder_rock/nor.webp",
+      "rough": "./assets/textures/boulder_rock/rough.webp"
+    },
+    "brown_leather": {
+      "diff": "./assets/textures/brown_leather/diff.webp",
+      "nor": "./assets/textures/brown_leather/nor.webp",
+      "rough": "./assets/textures/brown_leather/rough.webp"
+    },
+    "brown_mud_dry": {
+      "diff": "./assets/textures/brown_mud_dry/diff.webp",
+      "nor": "./assets/textures/brown_mud_dry/nor.webp",
+      "rough": "./assets/textures/brown_mud_dry/rough.webp"
+    },
+    "brown_mud_leaves_01": {
+      "diff": "./assets/textures/brown_mud_leaves_01/diff.webp",
+      "nor": "./assets/textures/brown_mud_leaves_01/nor.webp",
+      "rough": "./assets/textures/brown_mud_leaves_01/rough.webp"
+    },
+    "brown_planks_03": {
+      "diff": "./assets/textures/brown_planks_03/diff.webp",
+      "nor": "./assets/textures/brown_planks_03/nor.webp",
+      "rough": "./assets/textures/brown_planks_03/rough.webp"
+    },
+    "canyon_cliff_rock": {
+      "diff": "./assets/textures/canyon_cliff_rock/diff.webp",
+      "nor": "./assets/textures/canyon_cliff_rock/nor.webp",
+      "rough": "./assets/textures/canyon_cliff_rock/rough.webp"
+    },
+    "cracked_red_ground": {
+      "diff": "./assets/textures/cracked_red_ground/diff.webp",
+      "nor": "./assets/textures/cracked_red_ground/nor.webp",
+      "rough": "./assets/textures/cracked_red_ground/rough.webp"
+    },
+    "distressed_painted_planks": {
+      "diff": "./assets/textures/distressed_painted_planks/diff.webp",
+      "nor": "./assets/textures/distressed_painted_planks/nor.webp",
+      "rough": "./assets/textures/distressed_painted_planks/rough.webp"
+    },
+    "knotted_pine_bark": {
+      "diff": "./assets/textures/knotted_pine_bark/diff.webp",
+      "nor": "./assets/textures/knotted_pine_bark/nor.webp",
+      "rough": "./assets/textures/knotted_pine_bark/rough.webp"
+    },
+    "plastered_wall_02": {
+      "diff": "./assets/textures/plastered_wall_02/diff.webp",
+      "nor": "./assets/textures/plastered_wall_02/nor.webp",
+      "rough": "./assets/textures/plastered_wall_02/rough.webp"
+    },
+    "red_brick_03": {
+      "diff": "./assets/textures/red_brick_03/diff.webp",
+      "nor": "./assets/textures/red_brick_03/nor.webp",
+      "rough": "./assets/textures/red_brick_03/rough.webp"
+    },
+    "red_plaster_weathered": {
+      "diff": "./assets/textures/red_plaster_weathered/diff.webp",
+      "nor": "./assets/textures/red_plaster_weathered/nor.webp",
+      "rough": "./assets/textures/red_plaster_weathered/rough.webp"
+    },
+    "red_sandstone_wall": {
+      "diff": "./assets/textures/red_sandstone_wall/diff.webp",
+      "nor": "./assets/textures/red_sandstone_wall/nor.webp",
+      "rough": "./assets/textures/red_sandstone_wall/rough.webp"
+    },
+    "roof_slates_03": {
+      "diff": "./assets/textures/roof_slates_03/diff.webp",
+      "nor": "./assets/textures/roof_slates_03/nor.webp",
+      "rough": "./assets/textures/roof_slates_03/rough.webp"
+    },
+    "rough_linen": {
+      "diff": "./assets/textures/rough_linen/diff.webp",
+      "nor": "./assets/textures/rough_linen/nor.webp",
+      "rough": "./assets/textures/rough_linen/rough.webp"
+    },
+    "snow_02": {
+      "diff": "./assets/textures/snow_02/diff.webp",
+      "nor": "./assets/textures/snow_02/nor.webp",
+      "rough": "./assets/textures/snow_02/rough.webp"
+    },
+    "thatch_roof_angled": {
+      "diff": "./assets/textures/thatch_roof_angled/diff.webp",
+      "nor": "./assets/textures/thatch_roof_angled/nor.webp",
+      "rough": "./assets/textures/thatch_roof_angled/rough.webp"
+    },
+    "tree_bark": {
+      "diff": "./assets/textures/tree_bark/diff.webp",
+      "nor": "./assets/textures/tree_bark/nor.webp",
+      "rough": null
+    },
+    "tree_leaves": {
+      "diff": "./assets/textures/tree_leaves/diff.webp",
+      "nor": null,
+      "rough": null
+    },
+    "weathered_plank_siding": {
+      "diff": "./assets/textures/weathered_plank_siding/diff.webp",
+      "nor": "./assets/textures/weathered_plank_siding/nor.webp",
+      "rough": "./assets/textures/weathered_plank_siding/rough.webp"
+    }
+  },
+  "snowId": "snow_02",
+  "wallId": "plastered_wall_02",
+  "envModels": {
+    "Barrel_01": "./assets/models/env/Barrel_01/Barrel_01_1k.gltf",
+    "Barrel_02": "./assets/models/env/Barrel_02/Barrel_02_1k.gltf",
+    "old_military_crate": "./assets/models/env/old_military_crate/old_military_crate_1k.gltf",
+    "shrub_03": "./assets/models/env/shrub_03/shrub_03_1k.gltf"
+  }
+}
