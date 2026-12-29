@@ -206,9 +206,11 @@ export class TextureFactory {
     skinHex: string,
     hairHex: string,
     beard = false,
-    isApache = false
+    isApache = false,
+    opts?: { redNose?: boolean; warPaint?: 'apache' | 'kiowa' | 'none'; female?: boolean }
   ): THREE.CanvasTexture {
-    const key = `face_${skinHex}_${hairHex}_${beard ? 'b' : 'n'}_${isApache ? 'a' : 'w'}`;
+    const wp = opts?.warPaint ?? (isApache ? 'apache' : 'none');
+    const key = `face_${skinHex}_${hairHex}_${beard ? 'b' : 'n'}_${wp}_${opts?.redNose ? 'r' : ''}_${opts?.female ? 'f' : ''}`;
     if (this.cache.has(key)) return this.cache.get(key)!;
     const [canvas, ctx] = this.makeCanvas(512);
 
@@ -295,8 +297,16 @@ export class TextureFactory {
     ctx.lineTo(cx + 12, 274);
     ctx.stroke();
 
-    // Optional Apache cheek ochre/crimson stripe
-    if (isApache) {
+    // War paint stripes (Kiowa bold black & crimson, Apache subtle ochre/red)
+    if (wp === 'kiowa') {
+      ctx.fillStyle = 'rgba(20,16,16,0.82)';
+      ctx.fillRect(cx - 102, 244, 62, 16);
+      ctx.fillRect(cx + 40, 244, 62, 16);
+      ctx.fillStyle = 'rgba(182,32,26,0.82)';
+      ctx.fillRect(cx - 98, 266, 56, 12);
+      ctx.fillRect(cx + 42, 266, 56, 12);
+      ctx.fillRect(cx - 14, 152, 28, 34);
+    } else if (wp === 'apache') {
       ctx.fillStyle = 'rgba(178,48,32,0.48)';
       ctx.fillRect(cx - 88, 258, 42, 10);
       ctx.fillRect(cx + 46, 258, 42, 10);
@@ -305,28 +315,36 @@ export class TextureFactory {
       ctx.fillRect(cx + 48, 270, 34, 6);
     }
 
+    // Ruddy nose tip (Sam Hawkens / Rattler)
+    if (opts?.redNose) {
+      const rn = ctx.createRadialGradient(cx, 274, 4, cx, 274, 24);
+      rn.addColorStop(0, 'rgba(190,48,38,0.68)');
+      rn.addColorStop(1, 'rgba(190,48,38,0)');
+      ctx.fillStyle = rn;
+      ctx.fillRect(cx - 28, 248, 56, 52);
+    }
+
     // Weathered mouth line
-    ctx.strokeStyle = 'rgba(85,38,30,0.72)';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = opts?.female ? 'rgba(148,58,52,0.75)' : 'rgba(85,38,30,0.72)';
+    ctx.lineWidth = opts?.female ? 6 : 7;
     ctx.beginPath();
     ctx.moveTo(cx - 26, 314);
     ctx.quadraticCurveTo(cx, 320, cx + 26, 314);
     ctx.stroke();
 
-    // Stubble / Beard
-    if (beard) {
+    // Stubble / Beard (never on female characters!)
+    if (beard && !opts?.female) {
       ctx.fillStyle = hairHex;
       ctx.globalAlpha = 0.88;
       ctx.beginPath();
       ctx.ellipse(cx, 366, 86, 68, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Mustache
       ctx.beginPath();
       ctx.ellipse(cx - 18, 304, 28, 12, -0.18, 0, Math.PI * 2);
       ctx.ellipse(cx + 18, 304, 28, 12, 0.18, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1.0;
-    } else {
+    } else if (!opts?.female) {
       // Rugged frontier stubble dots
       ctx.fillStyle = 'rgba(50,35,24,0.22)';
       for (let i = 0; i < 420; i++) {

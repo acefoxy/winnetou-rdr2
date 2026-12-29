@@ -1,0 +1,216 @@
+{
+  "bookId": 1,
+  "style": "Eigen hervertelling in de geest van de klassieke Prisma Pockets (Het Spectrum).",
+  "blocks": [
+    {
+      "id": "b1_proloog_rode_man",
+      "bookId": 1,
+      "missionId": "b1_m01_huisleraar",
+      "mode": "cinematic_reading",
+      "title": "Proloog — De stervende zoon der wildernis",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Lang voordat het ijzeren spoor de eindeloze grasvlakten doorkliefde, heersten de vrije stammen over berg, kloof en prairie.",
+        "Maar met de komst van het bleekgezicht veranderde het land sneller dan het seizoensgras. De kudden krompen, de kampvuren doofden een voor een, en de vrije man werd steeds verder naar de ondergaande zon gedreven.",
+        "En toch, te midden van dit onrecht, vond ik een broeder wiens naam voor altijd door de canyons zal klinken: Winnetou, het grote opperhoofd der Apachen."
+      ]
+    },
+    {
+      "id": "b1_st_louis_huisleraar",
+      "bookId": 1,
+      "missionId": "b1_m01_huisleraar",
+      "mode": "ride_voiceover",
+      "title": "Van huisleraar tot greenhorn",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "In die dagen gaf ik in St. Louis nog netjes les aan jonge scholieren — mijn zakken gevuld met woordenboeken, niet met patronen.",
+        "Wie mij zag lopen in mijn stevige lakenjas moest wel glimlachen. Geen paard, geen buks, slechts een vast voornemen om het grote Westen met eigen ogen te leren kennen.",
+        "Zo klopte ik aan bij geweermaker Mr. Henry, niet wetend dat zijn zware staal spoedig mijn lot voorgoed zou bezegelen."
+      ]
+    },
+    {
+      "id": "b1_berendoder_henry",
+      "bookId": 1,
+      "missionId": "b1_m02_proef_henry",
+      "mode": "optional_lore",
+      "title": "De bouw van de Berendoder & de Henrystutzen",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "De Berendoder was geen gewoon jachtgeweer. Zijn twee zware lopen wogen bijna twintig pond, smeedwerk waar de oude Mr. Henry maandenlang op had gezwoegd.",
+        "Een ongeoefend schutter werd door de terugslag tegen de grond geslagen, maar wie het wapen beheerste, legde zelfs een grizzlybeer met een enkele kogel plat.",
+        "En dan de wonderlijke Henrystutzen: een vernuftige stalen kogelkamer met vijfentwintig schoten, zonder tussentijds laden — een geheim waarover nog vele jaren gefluisterd zou worden."
+      ]
+    },
+    {
+      "id": "b1_greenhorn_wetten",
+      "bookId": 1,
+      "missionId": "b1_m04_westmanschool",
+      "mode": "ride_voiceover",
+      "title": "Wat een greenhorn niet weet",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Een greenhorn, zo verklaarde Sam Hawkens met een scheve grijns, herkent men meteen: hij kijkt naar de wolken wanneer hij naar het gras moest turen, en hij bouwt een kampvuur zo groot dat drie stammen het op een mijl afstand ruiken.",
+        "Toch lachte ik om zijn spotternijen, want onder die oude wasberenmuts school het scherpste verstand van heel Missouri.",
+        "In weinige dagen leerde ik van hem hoe elke gebogen grasspriet en elk geknakt twijgje een heel verhaal vertelde."
+      ]
+    },
+    {
+      "id": "b1_bizonvlakte",
+      "bookId": 1,
+      "missionId": "b1_m05_bizonjacht",
+      "mode": "ride_voiceover",
+      "title": "De donder der prairie",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Geen pen kan de aanblik beschrijven wanneer de wind plotseling over een vlakte strijkt waarop een hele kudde bizons staat te grazen.",
+        "Hun zware hoeven doen de grond beven als een ver onweer, en een stofwolk verbergt de horizon alsof de nacht midden op de dag neerdaalt.",
+        "Wie zo een dier wil vellen, moet even rustig ademen als in een studeerkamer — één verkeerde ruk, en de kudde verzwelgt zowel ruiter als paard."
+      ]
+    },
+    {
+      "id": "b1_spoorweg_vs_stammen",
+      "bookId": 1,
+      "missionId": "b1_m07_landmeten",
+      "mode": "ride_voiceover",
+      "title": "Het ijzeren paard en het vrije land",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Elke piketpaal die wij met onze hamer in de prairiegrond sloegen, was voor de blanken een stap richting vooruitgang — en voor de Apachen een dolksteek in hun erfgoed.",
+        "Wanneer ik door de koperen kijker van mijn theodoliet tuurde, zag ik aan de einder soms een eenzame ruiter, bewegingsloos als een standbeeld.",
+        "Diep in mijn hart wist ik al dat geen enkele lijn op een stuk perkament de vrede kon bewaren."
+      ]
+    },
+    {
+      "id": "b1_portret_winnetou",
+      "bookId": 1,
+      "missionId": "b1_m09_drie_ruiters",
+      "mode": "cinematic_reading",
+      "title": "Het eerste beeld van Winnetou",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Daar stond hij voor mij: de jonge Winnetou, slank en rechtop als een den op de bergrug.",
+        "Hij droeg geen bonte verentooi. Zijn zware, gitzwarte haren vielen los over zijn schouders, bijeengehouden door een eenvoudige band, en in zijn stille, donkere ogen lag een ernst die dieper ging dan welke strijdkreet ook.",
+        "Wie hem eenmaal had aangezien, vergat hem zijn hele leven niet meer — want in zijn houding sprak de adel van een verdwijnend volk."
+      ]
+    },
+    {
+      "id": "b1_klekih_verleden",
+      "bookId": 1,
+      "missionId": "b1_m10_moord_klekih",
+      "mode": "ride_voiceover",
+      "title": "Klekih-petra's zware erfenis",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Klekih-petra was ooit een geleerde uit het oude vaderland geweest, gebroken door schuld en vlucht.",
+        "Bij de Mescalero-Apachen vond hij vrede — niet in boeken, maar in het hart van een jonge hoofdman die hij opleidde tot man van eer en genade.",
+        "Toen Rattlers laffe kogel dat edele leven brak, voelde ik zijn laatste bede als een eed op mijn schouders rusten."
+      ]
+    },
+    {
+      "id": "b1_kiowa_rivaliteit",
+      "bookId": 1,
+      "missionId": "b1_m11_verbond_kiowas",
+      "mode": "ride_voiceover",
+      "title": "Tussen Apachen en Kiowa's",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Een oude vete verdeelde de Kiowa's en de Mescalero-Apachen als een diepe kloof vol donker water.",
+        "Tangua, het trotse opperhoofd der Kiowa's, zag in ons blanken slechts een handig werktuig om zijn aartsvijanden te vernederen.",
+        "Bancroft was te blind om dat spel te doorzien — en wij zouden de prijs bijna met ons leven betalen."
+      ]
+    },
+    {
+      "id": "b1_koortsdromen",
+      "bookId": 1,
+      "missionId": "b1_m15_wraak_apachen",
+      "mode": "cinematic_reading",
+      "title": "Koortsdromen op de gevangenenmars",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "De wond brandde als gloeiend ijzer terwijl het kleine mustangetje mij verder de rode rotsen in droeg.",
+        "Soms meende ik de stem van mijn oude moeder te horen, dan weer het stille gezicht van Winnetou die niet wist dat ik hem in de nacht had gered.",
+        "Eer en schuld liggen dicht bijeen op de prairie — en de waarheid zwijgt soms lang, voordat zij luidkeels spreekt."
+      ]
+    },
+    {
+      "id": "b1_pueblo_nscho_tschi",
+      "bookId": 1,
+      "missionId": "b1_m16_nscho_tschi",
+      "mode": "ride_voiceover",
+      "title": "Nscho-tschi — Mooie Dag",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Het adobe-pueblo rees hoog en rustig op tussen de warme zandsteenwanden van de canyon, als een nest gebouwd door arenden.",
+        "Daar leerde ik Nscho-tschi kennen: Mooie Dag noemden haar mensen haar, en werkelijk scheen er licht waar zij de kamer binnenstapte.",
+        "Met zachte handen verzorgde zij de vijand van haar broeder — een hart zo rein als bronwater in de woestijn."
+      ]
+    },
+    {
+      "id": "b1_bloedbroederschap",
+      "bookId": 1,
+      "missionId": "b1_m19_bloedbroederschap",
+      "mode": "cinematic_reading",
+      "title": "Bloedbroederschap — Twee werelden, één ziel",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Langzaam vloeiden twee kleine druppels rood samen op het bruine water. Wij beiden hadden gezworen: voor altijd één hart, één trouw, in leven en in dood.",
+        "Intschu-tschuna legde de teugels van Hatatitla in mijn hand — het machtige zwarte paard, snel als de bliksem, tweeling van Winnetou's eigen Iltschi.",
+        "Niet langer was ik slechts een reiziger uit de verte: ik was de broeder van Winnetou geworden."
+      ]
+    },
+    {
+      "id": "b1_goud_vloek",
+      "bookId": 1,
+      "missionId": "b1_m20_tocht_nugget",
+      "mode": "ride_voiceover",
+      "title": "De vloek van het blinkende goud",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Overal waar de aarde haar gele metaal verbergt, hangt onheil in de lucht als een stille arend hoog boven de rotsen.",
+        "De Apachen kenden de geheime ader van Nugget-tsil al eeuwenlang, doch zij raakten haar nooit uit hebzucht aan.",
+        "Slechts om Nscho-tschi's droom te vervullen openden zij de berg — niet wetend welke schurk reeds in de schaduw loerde."
+      ]
+    },
+    {
+      "id": "b1_rouw_nugget_tsil",
+      "bookId": 1,
+      "missionId": "b1_m21_hinderlaag_nugget",
+      "mode": "cinematic_reading",
+      "title": "Stilte bij Nugget-tsil",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "De wind streek zacht over de verse steenheuvel toen de avondzon de rode wanden van Nugget-tsil in bloedgoud kleurde.",
+        "Nscho-tschi en Intschu-tschuna hadden de eeuwige jachtvelden bereikt, en op het gelaat van mijn broeder Winnetou lag een droefheid die geen traan verried.",
+        "Daar, naast dat dubbele graf, zweerden wij dat de verrader Santer zijn straf niet zou ontlopen — waar op aarde hij zich ook mocht verschuilen."
+      ]
+    },
+    {
+      "id": "b1_epiloog_henrystutzen",
+      "bookId": 1,
+      "missionId": "b1_m24_epiloog_henrystutzen",
+      "mode": "cinematic_reading",
+      "title": "Epiloog — Terug naar St. Louis",
+      "speaker": "Old Shatterhand (Verteller)",
+      "skippable": true,
+      "paragraphs": [
+        "Toen ik maanden later weer de stoffige straat van St. Louis binnenreed op Hatatitla, herkenden de oude bekenden de gewezen huisleraar nauwelijks terug.",
+        "De greenhorn was een man van de prairie geworden, getekend door zon, storm en trouwe vriendschap.",
+        "En toen Mr. Henry eindelijk de voltooide Henrystutzen in mijn handen legde, wist ik dat mijn eerste grote tocht slechts het begin was."
+      ]
+    }
+  ]
+}

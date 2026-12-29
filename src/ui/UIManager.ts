@@ -1,4 +1,4 @@
-import { ALL_MISSIONS } from '../data/books';
+import { ALL_MISSIONS, TOTAL_STAGES } from '../data/books';
 import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS } from '../engine/DifficultyManager';
 import { QUALITY_ORDER, QUALITY_PRESETS } from '../engine/QualityManager';
 import { SaveSystem } from '../systems/SaveSystem';
@@ -6,6 +6,7 @@ import { CampShopUI, type CampCallbacks } from './CampShopUI';
 import { DialogueUI } from './DialogueUI';
 import { HUD } from './HUD';
 import { JournalUI } from './JournalUI';
+import { NarratorUI } from './NarratorUI';
 import { WeaponWheelUI } from './WeaponWheelUI';
 import { WorldMapUI, type WorldMapCallbacks } from './WorldMapUI';
 import type { DialogueChoice, DifficultyLevel, QualityLevel, WeaponId } from '../types';
@@ -22,6 +23,9 @@ export interface UIManagerCallbacks {
   onDialogueChoice: (choice: DialogueChoice) => void;
   onDialogueComplete: () => void;
   onStartMission: (missionId: string) => void;
+  onPlayNarration?: (blockId: string) => void;
+  onSkipNarrationParagraph: () => void;
+  onSkipNarrationAll: () => void;
   onCloseJournal: () => void;
   onSetQuality: (level: QualityLevel) => void;
   onCycleQuality: () => void;
@@ -37,6 +41,7 @@ export class UIManager {
   public readonly weaponWheel: WeaponWheelUI;
   public readonly dialogue: DialogueUI;
   public readonly journal: JournalUI;
+  public readonly narrator: NarratorUI;
   public readonly campShop: CampShopUI;
   private titleEl: HTMLElement;
   private pauseEl: HTMLElement;
@@ -56,7 +61,8 @@ export class UIManager {
     this.worldMap = new WorldMapUI(callbacks.worldMap);
     this.weaponWheel = new WeaponWheelUI(callbacks.onSelectWeapon, callbacks.onCloseWeaponWheel);
     this.dialogue = new DialogueUI(callbacks.onDialogueChoice, callbacks.onDialogueComplete);
-    this.journal = new JournalUI(callbacks.onStartMission, callbacks.onCloseJournal);
+    this.journal = new JournalUI(callbacks.onStartMission, callbacks.onCloseJournal, callbacks.onPlayNarration);
+    this.narrator = new NarratorUI(callbacks.onSkipNarrationParagraph, callbacks.onSkipNarrationAll);
     this.campShop = new CampShopUI(callbacks.camp);
 
     this.loadingEl = document.createElement('div');
@@ -80,18 +86,18 @@ export class UIManager {
     const hasSave = SaveSystem.hasAnySave();
     this.titleEl.innerHTML = `
       <div class="title-brand">
-        <h1>WINNETOU</h1>
-        <div class="title-sub">Kronieken van het Wilde Westen</div>
+        <h1>WINNETOU I</h1>
+        <div class="title-sub">Prisma Pockets · 6 Actes · ${ALL_MISSIONS.length} Missies · ${TOTAL_STAGES} Minimissies</div>
         <p class="title-desc">
-          Alle twaalf Karl May-boeken — ${ALL_MISSIONS.length} uitgebreide missies over zes open-wereldregio's:
-          van St. Louis en de Grote Prairie tot de Llano Estacado, de Duivelskop, het Zilvermeer,
-          de Rotsvesting in Sonora, Tunis &amp; de Sahara en Mount Winnetou.
+          Begin als ongewapende huisleraar Charley in St. Louis: verdien de Berendoder bij Mr. Henry,
+          leer de prairie kennen met Sam Hawkens, Will Parker &amp; Dick Stone, jaag op bizons en grizzly's,
+          meet de spoorweg op, overleef het epische 6-fase rivierduel met Intschu-tschuna en sluit bloedbroederschap met Winnetou!
         </p>
       </div>
       <div class="title-menu">
-        <button class="btn-rdr primary" id="btn-new">Nieuw Avontuur — Boek 1 (St. Louis)</button>
+        <button class="btn-rdr primary" id="btn-new">Nieuw Avontuur — Acte 1 (St. Louis)</button>
         ${hasSave ? `<button class="btn-rdr" id="btn-continue">Verder Spelen</button>` : ''}
-        <button class="btn-rdr" id="btn-books">Kies Boek (Alle 12 Boeken)</button>
+        <button class="btn-rdr" id="btn-books">Kies Missie (6 Actes · ${ALL_MISSIONS.length} Missies)</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap">
         <div style="font-size:0.8rem;color:var(--muted)">
@@ -122,7 +128,7 @@ export class UIManager {
         <div style="display:flex;flex-direction:column;gap:10px">
           <button class="btn-rdr primary" id="pause-resume" style="text-align:center">Verder Spelen</button>
           <button class="btn-rdr" id="pause-map" style="text-align:center">Landkaart &amp; Grote Atlas [M]</button>
-          <button class="btn-rdr" id="pause-journal" style="text-align:center">Kroniekboek — 12 Boeken [J]</button>
+          <button class="btn-rdr" id="pause-journal" style="text-align:center">Kroniekboek — 6 Actes &amp; Vertellingen [J]</button>
           <button class="btn-rdr" id="pause-save" style="text-align:center">Snel Opslaan [F5]</button>
           <div style="margin-top:8px;padding-top:10px;border-top:1px solid rgba(212,168,83,0.3)">
             <div style="font-size:0.82rem;color:var(--gold);margin-bottom:8px">Moeilijkheidsgraad</div>
@@ -168,6 +174,7 @@ export class UIManager {
     this.titleEl.style.display = 'none';
     root.append(
       this.hud.element,
+      this.narrator.element,
       this.dialogue.element,
       this.weaponWheel.element,
       this.worldMap.element,

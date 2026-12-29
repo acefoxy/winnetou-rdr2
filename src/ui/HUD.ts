@@ -1,6 +1,7 @@
 import { ALL_MISSIONS } from '../data/books';
 import { WEAPONS } from '../data/weapons';
 import type { SurveyTransitState } from '../systems/SurveySystem';
+import type { SwimDuelSnapshot } from '../systems/SwimDuelSystem';
 import type { CoreStats, HonorState, InventoryState, MissionDef, MissionStage, SquadCommand, WeatherType, WeaponId } from '../types';
 import { Minimap, type MinimapRenderData } from './Minimap';
 
@@ -25,6 +26,7 @@ export class HUD {
   private honorWrap: HTMLElement;
   private toastStack: HTMLElement;
   private surveyOverlay: HTMLElement;
+  private swimDuelOverlay: HTMLElement;
   private bannerTimer = 0;
   private honorTimer = 0;
 
@@ -114,10 +116,15 @@ export class HUD {
     this.surveyOverlay.className = 'survey-transit-overlay';
     this.surveyOverlay.style.display = 'none';
 
+    this.swimDuelOverlay = document.createElement('div');
+    this.swimDuelOverlay.className = 'swim-duel-overlay';
+    this.swimDuelOverlay.style.display = 'none';
+
     this.element.append(
       this.letterboxTop,
       this.letterboxBot,
       this.surveyOverlay,
+      this.swimDuelOverlay,
       this.crosshair,
       this.topLeftBar,
       this.stealthBadge,
@@ -151,6 +158,19 @@ export class HUD {
     this.hintChip.style.opacity = active ? '0.45' : '0.82';
   }
 
+  setNarrationCinema(active: boolean): void {
+    const o = active ? '0' : '1';
+    this.locationBanner.style.opacity = active ? '0' : '';
+    this.toastStack.style.opacity = o;
+    this.minimap.element.style.opacity = o;
+    this.topRight.style.opacity = o;
+    this.weaponBox.style.opacity = o;
+    this.crosshair.style.opacity = o;
+    this.topLeftBar.style.opacity = o;
+    this.hintChip.style.opacity = active ? '0' : '0.82';
+    this.acPrompt.style.opacity = o;
+  }
+
   showLocationBanner(title: string, subtitle: string): void {
     this.locationBanner.innerHTML = `<h2>${title}</h2><p>${subtitle}</p>`;
     this.locationBanner.classList.add('visible');
@@ -182,11 +202,13 @@ export class HUD {
       equippedWeapon: WeaponId;
       mission: MissionDef;
       stage?: MissionStage;
+      stageIndex?: number;
       deadEyeActive: boolean;
       eagleEyeActive: boolean;
       timeOfDay: number;
       weather: WeatherType;
       protagonistName: string;
+      alias?: string;
       squadCommand: SquadCommand;
       isMounted: boolean;
       horseName: string;
@@ -196,6 +218,7 @@ export class HUD {
       stealthLabel?: string;
       contextPrompt?: string;
       surveyTransit?: SurveyTransitState | null;
+      swimDuel?: SwimDuelSnapshot | null;
       minimap: MinimapRenderData;
     }
   ): void {
@@ -222,6 +245,34 @@ export class HUD {
       `;
     } else {
       this.surveyOverlay.style.display = 'none';
+    }
+    if (data.swimDuel?.active) {
+      const sd = data.swimDuel;
+      const o2Low = sd.oxygen < 35 ? 'low' : '';
+      const flash = sd.phase >= 3 && sd.phase <= 5 ? 'flash' : '';
+      this.locationBanner.classList.remove('visible');
+      this.toastStack.style.top = '166px';
+      this.swimDuelOverlay.style.display = 'flex';
+      this.swimDuelOverlay.innerHTML = `
+        <div class="swim-duel-head">
+          <span>🌊 <strong>${sd.phaseTitle}</strong></span>
+          <span>${sd.carryingChief ? 'Opperhoofd vast' : `${sd.chiefDistance} m`}</span>
+        </div>
+        <div class="swim-row">
+          <span>Zuurstof (O₂)</span>
+          <div class="swim-bar"><div class="swim-fill oxygen ${o2Low}" style="width:${sd.oxygen}%"></div></div>
+          <span>${sd.oxygen}%</span>
+        </div>
+        <div class="swim-row">
+          <span>Naar de ceder</span>
+          <div class="swim-bar"><div class="swim-fill" style="width:${sd.progress}%"></div></div>
+          <span>${sd.progress}%</span>
+        </div>
+        <div class="swim-prompt ${flash}">${sd.prompt}</div>
+      `;
+    } else {
+      this.swimDuelOverlay.style.display = 'none';
+      this.toastStack.style.top = '';
     }
     this.qualityBadge.innerHTML = `⚙️ <strong style="color:var(--gold)">${data.qualityLabel}</strong> · <span>${data.fps} FPS</span>`;
     this.diffBadge.innerHTML = `⚔️ <strong style="color:var(--gold)">${data.difficultyLabel}</strong>`;
@@ -261,10 +312,15 @@ export class HUD {
     const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
     const cmdLabel = data.squadCommand === 'follow' ? 'Volg' : data.squadCommand === 'stealth' ? 'Sluip' : 'Aanval';
 
+    const displayAlias = data.alias ?? data.protagonistName;
+    const etappeLine = data.stage
+      ? `<div style="font-size:0.74rem;color:var(--gold);margin-top:2px">Etappe ${(data.stageIndex ?? 0) + 1}/${data.mission.stages.length} · ${data.stage.title}</div>`
+      : '';
     this.topRight.innerHTML = `
       <div class="hud-card">
-        <div class="book-tag">Boek ${data.mission.bookId}/12 · Missie ${data.mission.missionNumber}/${ALL_MISSIONS.length} · ${data.protagonistName}</div>
+        <div class="book-tag">Winnetou I · Missie ${data.mission.missionNumber}/${ALL_MISSIONS.length} · ${displayAlias}</div>
         <div class="mission-title">${data.mission.title}</div>
+        ${etappeLine}
         <div class="objective-text">${data.stage ? data.stage.objectiveText : 'Missie voltooid!'}</div>
       </div>
       <div class="hud-stats-row">

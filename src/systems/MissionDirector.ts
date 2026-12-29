@@ -17,8 +17,8 @@ export class MissionDirector {
   public huntCounter = 0;
   public stageEntered = false;
 
-  constructor(initialMissionId = 'b01_m01_greenhorn') {
-    this.currentMission = getMissionById(initialMissionId) ?? getMissionById('b01_m01_greenhorn')!;
+  constructor(initialMissionId = 'b1_m01_huisleraar') {
+    this.currentMission = getMissionById(initialMissionId) ?? getMissionById('b1_m01_huisleraar')!;
   }
 
   getCurrentBook(): BookDef {

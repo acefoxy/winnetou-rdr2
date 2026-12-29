@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { computeCanonStateBeforeMission } from '../data/books';
 import { CHARACTERS } from '../data/characters';
+import book01Narration from '../data/narration/book01_narration.json';
 import { getDefaultDiscoveredLandmarks, REGIONS } from '../data/regions';
-import { getCanonLoadoutForMission, WEAPON_ORDER, WEAPONS } from '../data/weapons';
+import { WEAPON_ORDER, WEAPONS } from '../data/weapons';
 import { SHARED_CHAR_SUN_DIR } from '../entities/CharacterMeshBuilder';
 import { CompanionEntity } from '../entities/CompanionAI';
 import { EnemyEntity } from '../entities/EnemyAI';
@@ -20,9 +22,12 @@ import {
   HonorSurvivalSystem,
 } from '../systems/HonorSurvivalSystem';
 import { MissionDirector } from '../systems/MissionDirector';
+import { BrowserNarrationAudioAdapter, NarratorSystem } from '../systems/NarratorSystem';
 import { ParkourSystem } from '../systems/ParkourSystem';
 import { SaveSystem } from '../systems/SaveSystem';
 import { SurveySystem } from '../systems/SurveySystem';
+import { SwimDuelSystem } from '../systems/SwimDuelSystem';
+import { TargetPracticeSystem } from '../systems/TargetPracticeSystem';
 import { TrackingStealthSystem } from '../systems/TrackingStealthSystem';
 import { TribeSystem } from '../systems/TribeSystem';
 import { ViewpointSystem } from '../systems/ViewpointSystem';
@@ -30,12 +35,18 @@ import type {
   CustomWaypoint,
   DifficultyLevel,
   GameMode,
+  HorseTier,
   LandmarkDef,
   LightingMood,
   MissionDef,
+  MissionStage,
+  NarrationBlock,
+  NarrationManifest,
   QualityLevel,
   RegionId,
   SquadCommand,
+  TribeId,
+  WeaponId,
   WeatherType,
 } from '../types';
 import { UIManager } from '../ui/UIManager';
@@ -63,12 +74,18 @@ export class GameEngine {
   private projectiles: ProjectileSystem;
   private tracking: TrackingStealthSystem;
   private combat = new CombatSystem();
-  private missions = new MissionDirector('b01_m01_greenhorn');
+  private missions = new MissionDirector('b1_m01_huisleraar');
   private viewpoints = new ViewpointSystem();
   private parkour = new ParkourSystem();
   private eagle = new EagleScoutSystem();
   private tribes = new TribeSystem();
   private survey: SurveySystem;
+  private targetPractice: TargetPracticeSystem;
+  private swimDuel = new SwimDuelSystem();
+  private narrator!: NarratorSystem;
+  private canonAlias = 'Charley (Greenhorn)';
+  private canonItems = new Set<string>();
+  private waterSplashes: { sprite: THREE.Sprite; life: number; vx: number; vy: number; vz: number }[] = [];
   private eagleMesh: THREE.Group;
   private eagleWings: THREE.Object3D[] = [];
   private eagleMixer: THREE.AnimationMixer | null = null;
@@ -128,6 +145,15 @@ export class GameEngine {
     this.projectiles = new ProjectileSystem(this.sceneManager.scene);
     this.tracking = new TrackingStealthSystem(this.sceneManager.scene);
     this.survey = new SurveySystem(this.sceneManager.scene);
+    this.targetPractice = new TargetPracticeSystem(this.sceneManager.scene);
+    this.narrator = new NarratorSystem(
+      book01Narration.blocks as NarrationBlock[],
+      new BrowserNarrationAudioAdapter(),
+      {
+        onDuckChange: (active) => this.audio.setNarrationDucking(active),
+        onNotify: (msg) => this.ui.hud.showToast(msg, 'blue'),
+      }
+    );
 
     // 3D Golden Eagle mesh ("Kí-hi") for AC Origins style aerial scouting!
     this.eagleMesh = new THREE.Group();
@@ -169,13 +195,16 @@ export class GameEngine {
         this.inventory = createDefaultInventory();
         this.discoveredLandmarks = new Set(getDefaultDiscoveredLandmarks());
         this.missions.completedMissionIds.clear();
-        this.startMission('b01_m01_greenhorn');
+        this.canonAlias = 'Charley (Greenhorn)';
+        this.canonItems.clear();
+        this.narrator.importState({ unlockedNarrationIds: [], completedNarrationIds: [] });
+        this.startMission('b1_m01_huisleraar');
       },
       onContinue: () => {
         this.audio.unlock();
         const saved = SaveSystem.load(0) ?? SaveSystem.load(1) ?? SaveSystem.load(2) ?? SaveSystem.load(3);
         if (saved) this.applySave(saved);
-        else this.startMission('b01_m01_greenhorn');
+        else this.startMission('b1_m01_huisleraar');
       },
       onOpenBookSelect: () => {
         this.audio.unlock();
@@ -184,7 +213,12 @@ export class GameEngine {
           this.missions.completedMissionIds,
           this.missions.currentMission.id,
           this.viewpoints.syncedIds,
-          this.tribes.getAllTribes()
+          this.tribes.getAllTribes(),
+          {
+            blocks: this.narrator.getAllBlocks(),
+            unlockedIds: this.narrator.unlockedIds,
+            completedIds: this.narrator.completedIds,
+          }
         );
       },
       onResume: () => this.setMode('playing'),
@@ -205,6 +239,13 @@ export class GameEngine {
         this.advanceMissionStage();
       },
       onStartMission: (missionId) => this.startMission(missionId),
+      onPlayNarration: (blockId) => {
+        this.audio.unlock();
+        this.setMode('playing');
+        this.narrator.startBlock(blockId, true);
+      },
+      onSkipNarrationParagraph: () => this.narrator.skipParagraph(),
+      onSkipNarrationAll: () => this.narrator.skipAll(),
       onCloseJournal: () => this.setMode(this.mode === 'journal' ? 'playing' : this.mode),
       onSetQuality: (lvl) => this.setQuality(lvl),
       onCycleQuality: () => this.cycleQuality(),
@@ -360,6 +401,14 @@ export class GameEngine {
       this.ui.setLoadingProgress(pct, label);
     });
 
+    // Safe narration manifest load — stays empty {} until edge-tts MP3s are generated (0 console 404s!)
+    fetch('./assets/audio/narration/manifest.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((m: NarrationManifest | null) => {
+        if (m && m.entries) this.narrator.setManifest(m);
+      })
+      .catch(() => {});
+
     this.applyRegionEnvironment('prairie');
     this.worldManager.loadRegion('prairie', this.quality.getPreset());
     this.buildEagleMesh();
@@ -381,7 +430,7 @@ export class GameEngine {
     this.tracking.setMissionBeacon(0, 0, 0, false);
 
     // Frame iconic golden-hour Title screen companions beside St. Louis arch!
-    this.missions.currentMission.companions.forEach((cid, i) => {
+    ['sam_hawkens', 'will_parker', 'dick_stone'].forEach((cid, i) => {
       const c = new CompanionEntity(cid, i);
       c.position.set(start.x - 2.6 - i * 1.9, this.worldManager.getHeightAt(start.x, start.z), start.z - 5.5 - (i % 2) * 1.4);
       this.companions.push(c);
@@ -482,9 +531,13 @@ export class GameEngine {
   }
 
   private applyCanonUnlocks(
-    weapons?: import('../types').WeaponId[],
-    horseTier?: import('../types').HorseTier,
-    equipWeapon?: import('../types').WeaponId
+    weapons?: WeaponId[],
+    horseTier?: HorseTier,
+    equipWeapon?: WeaponId,
+    lockWeapons?: WeaponId[],
+    setAlias?: string,
+    addItem?: string,
+    rep?: Partial<Record<string, number>>
   ): void {
     if (weapons && weapons.length > 0) {
       const added: string[] = [];
@@ -497,6 +550,16 @@ export class GameEngine {
       if (added.length > 0) {
         this.ui.hud.showToast(`Ontgrendeld: ${added.join(', ')}`, 'gold');
       }
+    }
+    if (lockWeapons && lockWeapons.length > 0) {
+      this.inventory.unlockedWeapons = this.inventory.unlockedWeapons.filter((w) => !lockWeapons.includes(w));
+      if (!this.inventory.unlockedWeapons.includes('fists')) {
+        this.inventory.unlockedWeapons.unshift('fists');
+      }
+      if (lockWeapons.includes(this.player.equippedWeapon)) {
+        this.player.setWeapon('fists');
+      }
+      this.ui.hud.showToast('Wapens in beslag genomen!', 'crimson');
     }
     if (equipWeapon && this.inventory.unlockedWeapons.includes(equipWeapon)) {
       this.player.setWeapon(equipWeapon);
@@ -517,6 +580,28 @@ export class GameEngine {
         this.ui.hud.showToast('Winnetou schenkt je Hatatitla, de tweeling van Iltschi!', 'gold');
       }
     }
+    if (setAlias) {
+      this.canonAlias = setAlias;
+      this.honor.westmanTitle = setAlias;
+      this.ui.hud.showToast(`Vanaf vandaag heet je: ${setAlias}!`, 'gold');
+    }
+    if (addItem && !this.canonItems.has(addItem)) {
+      this.canonItems.add(addItem);
+      const niceItem =
+        addItem === 'winnetou_hairlock'
+          ? "Winnetou's haarlok (bewijs van redding!)"
+          : addItem === 'grizzly_claws'
+            ? 'Berenklauwen-trofee'
+            : addItem;
+      this.ui.hud.showToast(`Voorwerp ontvangen: ${niceItem}`, 'green');
+    }
+    if (rep) {
+      for (const [tribeKey, delta] of Object.entries(rep)) {
+        if (typeof delta === 'number') {
+          this.tribes.adjustReputation(tribeKey as TribeId, delta);
+        }
+      }
+    }
   }
 
   private applyMissionSetup(m: MissionDef): void {
@@ -528,19 +613,13 @@ export class GameEngine {
       this.spawnWildlifeForRegion(m.region);
     }
 
-    // Apply canon weapon & horse progression for this book/mission!
-    const loadout = getCanonLoadoutForMission(m.bookId, m.bookMissionIndex);
-    if (m.id === 'b01_m01_greenhorn') {
-      this.inventory.unlockedWeapons = [...loadout.weapons];
-    } else {
-      for (const w of loadout.weapons) {
-        if (!this.inventory.unlockedWeapons.includes(w)) {
-          this.inventory.unlockedWeapons.push(w);
-        }
-      }
-    }
-    this.player.setWeapon(loadout.defaultEquipped);
-    this.horse.setHorseTier(loadout.horseTier);
+    // Hard canonical state-delta replay: guaranteed 0 canon bugs!
+    const canon = computeCanonStateBeforeMission(m.id);
+    this.inventory.unlockedWeapons = [...canon.weapons];
+    this.canonAlias = canon.alias;
+    this.canonItems = new Set(canon.items);
+    this.player.setWeapon(canon.defaultEquipped);
+    this.horse.setHorseTier(canon.horseTier);
 
     this.timeOfDay = m.timeOfDay;
     this.weather = m.weather;
@@ -548,7 +627,7 @@ export class GameEngine {
     this.player.setCharacter(m.protagonist);
     this.player.isMounted = false;
     this.player.position.set(m.startPos.x, this.worldManager.getHeightAt(m.startPos.x, m.startPos.z), m.startPos.z);
-    if (loadout.horseTier !== 'none') {
+    if (canon.horseTier !== 'none') {
       this.horse.setPosition(m.startPos.x + 2.8, m.startPos.z - 3.5, (x, z) => this.worldManager.getHeightAt(x, z));
     }
     this.cameraCtrl.yaw = 0;
@@ -563,14 +642,11 @@ export class GameEngine {
       this.actorGroup.add(c.group);
     });
 
-    // Dynamic music mood for Book 8 Christmas & Book 12 Winnetou's death!
-    if (m.id === 'b08_m05_prayer_rock') this.audio.setMood('christmas');
-    else if (m.id === 'b12_m04_dood_winnetou') this.audio.setMood('ave_maria');
+    if (m.id === 'b1_m21_hinderlaag_nugget') this.audio.setMood('ave_maria');
     else this.audio.setMood('explore');
 
     this.setMode('playing');
-    const protagLabel = m.protagonist === 'old_firehand' ? 'Speel als Old Firehand' : 'Speel als Old Shatterhand';
-    this.ui.hud.showLocationBanner(`Boek ${m.bookId} · ${m.title}`, protagLabel);
+    this.ui.hud.showLocationBanner(`Winnetou I · ${m.title}`, this.canonAlias);
     this.setupStage();
     this.saveToSlot(0, 'Auto-save');
   }
@@ -580,6 +656,9 @@ export class GameEngine {
     this.clearEnemies();
     this.tracking.clearTracks();
     this.survey.clear();
+    this.targetPractice.clear();
+    this.swimDuel.stop();
+    this.player.isSwimming = false;
 
     if (!stage) return;
     if (stage.timeOfDay !== undefined) this.timeOfDay = stage.timeOfDay;
@@ -589,14 +668,47 @@ export class GameEngine {
     }
     this.worldManager.setSetPiece(stage.setPiece);
 
+    if (stage.narrationId) {
+      this.narrator.startBlock(stage.narrationId);
+    }
+
     if (stage.type === 'survey' && stage.surveyPoints && stage.surveyPoints.length > 0) {
       this.survey.setup(stage.surveyPoints, (x, z) => this.worldManager.getHeightAt(x, z));
+    }
+
+    if (stage.type === 'target_practice' && stage.targets && stage.targets.length > 0) {
+      this.targetPractice.setup(stage.targets, (x, z) => this.worldManager.getHeightAt(x, z));
     }
 
     const tx = stage.targetLocation.x;
     const tz = stage.targetLocation.z;
     const ty = this.worldManager.getHeightAt(tx, tz);
     this.tracking.setMissionBeacon(tx, ty, tz, true, stage.type === 'combat' || stage.type === 'defend' ? 0xe03c36 : 0xf2c14e);
+
+    if (stage.type === 'swim_duel') {
+      const match = stage.title.match(/Fase\s*(\d)/i);
+      const phaseNum = match ? Number(match[1]) : 1;
+      this.swimDuel.startPhase(phaseNum);
+      this.player.isSwimming = true;
+      this.player.isMounted = false;
+      this.player.position.set(tx, ty + 0.05, tz);
+      this.player.setWeapon('fists');
+      this.cameraCtrl.yaw = -0.25;
+      this.cameraCtrl.pitch = 0.06;
+      const chief = new EnemyEntity(
+        'swim_chief_intschu',
+        'Intschu-tschuna',
+        'bandit',
+        tx + 2.5,
+        tz - 8.5,
+        'intschu_tschuna',
+        true,
+        1.0
+      );
+      chief.position.y = this.worldManager.getHeightAt(tx + 2.5, tz - 8.5) + 0.02;
+      this.enemies.push(chief);
+      this.actorGroup.add(chief.group);
+    }
 
     if (stage.trackStart) {
       this.tracking.buildTrackTrail(stage.trackStart, { x: tx, z: tz }, (x, z) => this.worldManager.getHeightAt(x, z));
@@ -647,7 +759,15 @@ export class GameEngine {
   private advanceMissionStage(): void {
     const finishedStage = this.missions.getCurrentStage();
     if (finishedStage) {
-      this.applyCanonUnlocks(finishedStage.unlockWeapons, finishedStage.unlockHorse, finishedStage.equipWeapon);
+      this.applyCanonUnlocks(
+        finishedStage.unlockWeapons,
+        finishedStage.unlockHorse,
+        finishedStage.equipWeapon,
+        finishedStage.lockWeapons,
+        finishedStage.setAlias,
+        finishedStage.addItem,
+        finishedStage.rep
+      );
     }
     const res = this.missions.advanceStage();
     if (!res.missionCompleted) {
@@ -678,7 +798,7 @@ export class GameEngine {
         }
       }, 1500);
     } else {
-      this.ui.hud.showLocationBanner('ALLE 12 BOEKEN VOLTOOID', 'Old Shatterhand & Winnetou — Eeuwige Legende');
+      this.ui.hud.showLocationBanner('WINNETOU I VOLTOOID', 'Van greenhorn tot bloedbroeder — Op naar Winnetou II!');
     }
   }
 
@@ -738,6 +858,9 @@ export class GameEngine {
       discoveredLandmarks: Array.from(this.discoveredLandmarks),
       unlockedCodexIds: Array.from(this.unlockedCodex),
       horseTier: this.horse.tier,
+      canonAlias: this.canonAlias,
+      canonItems: Array.from(this.canonItems),
+      ...this.narrator.exportState(),
       syncedViewpoints: this.viewpoints.exportSynced(),
       ...this.tribes.exportState(),
     });
@@ -752,14 +875,32 @@ export class GameEngine {
     this.unlockedCodex = new Set(data.unlockedCodexIds);
     this.viewpoints.importSynced(data.syncedViewpoints);
     this.tribes.importState(data);
+    this.narrator.importState(data);
     this.missions.importCompleted(data.completedMissionIds);
     this.startMission(data.currentMissionId);
+    if (data.canonAlias) this.canonAlias = data.canonAlias;
+    if (data.canonItems) this.canonItems = new Set(data.canonItems);
     if (data.horseTier) this.horse.setHorseTier(data.horseTier);
   }
 
   private handlePrimaryAction(): void {
+    if (this.swimDuel.active) {
+      const res = this.swimDuel.triggerStrike();
+      if (res.ok) {
+        this.audio.playShot('fists');
+        this.cameraCtrl.addShake(0.3);
+        this.ui.hud.showToast('👊 Shatterhand-vuistslag! Intschu-tschuna bewusteloos!', 'green');
+        if (res.phaseCompleted) this.advanceMissionStage();
+      }
+      return;
+    }
+
     const wId = this.player.equippedWeapon;
     const def = WEAPONS[wId];
+
+    if (wId !== 'fists' && wId !== 'bow' && wId !== 'binoculars') {
+      this.narrator.interruptByCombat();
+    }
 
     // If Dead Eye is active, mark closest aimed target instead of firing immediately!
     if (this.combat.deadEyeActive) {
@@ -809,6 +950,30 @@ export class GameEngine {
     const dir = new THREE.Vector3();
     this.sceneManager.camera.getWorldDirection(dir);
     const hitPoint = origin.clone().addScaledVector(dir, Math.min(80, def.range));
+
+    // Check shooting-range targets first (Mr. Henry, Colt from horseback, Apache bow, epilogue)
+    if (this.targetPractice.hasActiveTargets() && wId !== 'fists' && wId !== 'binoculars') {
+      const rangeTarget = this.targetPractice.findAimTarget(
+        origin,
+        dir,
+        Math.max(def.range, 140),
+        Math.min(this.difficulty.getPreset().aimConeDot, 0.96)
+      );
+      if (rangeTarget) {
+        const res = this.targetPractice.hitTarget(rangeTarget.id);
+        this.projectiles.spawnTracer(
+          this.player.position.clone().add(new THREE.Vector3(0, 1.5, 0)),
+          new THREE.Vector3(rangeTarget.x, rangeTarget.y + 1.55, rangeTarget.z),
+          0xffd166
+        );
+        if (res.ok) {
+          this.audio.playParryClang();
+          this.ui.hud.showToast(`🎯 Raak! Schietschijf ${res.hitCount}/${res.total}`, 'green');
+          if (res.completedAll) this.advanceMissionStage();
+        }
+        return;
+      }
+    }
 
     const target = this.findAimTarget(def.range);
     if (target instanceof EnemyEntity) {
@@ -937,9 +1102,20 @@ export class GameEngine {
             this.missions.completedMissionIds,
             this.missions.currentMission.id,
             this.viewpoints.syncedIds,
-            this.tribes.getAllTribes()
+            this.tribes.getAllTribes(),
+            {
+              blocks: this.narrator.getAllBlocks(),
+              unlockedIds: this.narrator.unlockedIds,
+              completedIds: this.narrator.completedIds,
+            }
           );
         }
+      }
+      if (this.input.consumeJustPressed('ArrowRight') || this.input.consumeJustPressed('Period')) {
+        this.narrator.skipParagraph();
+      }
+      if (this.input.consumeJustPressed('KeyX')) {
+        this.narrator.skipAll();
       }
       if (this.input.consumeJustPressed('KeyK')) {
         if (this.mode === 'campfire') this.setMode('playing');
@@ -1022,6 +1198,7 @@ export class GameEngine {
         this.ui.hud.showToast(active ? 'Spoorzoekersblik geactiveerd' : 'Spoorzoekersblik uit', 'blue');
       }
       if (this.input.consumeJustPressed('KeyR')) {
+        this.narrator.interruptByCombat();
         if (this.combat.deadEyeActive) {
           // Execute marked burst!
           const results = this.combat.executeDeadEyeBurst(
@@ -1085,7 +1262,7 @@ export class GameEngine {
 
       // AC Pillar: Playable Winnetou toggle [U] (switches horse coat to Iltschi!)
       if (this.input.consumeJustPressed('KeyU')) {
-        const canWinnetou = this.missions.currentMission.bookId >= 2 || this.worldManager.currentRegionId === 'canyons' || this.horse.tier === 'hatatitla';
+        const canWinnetou = this.horse.tier === 'hatatitla' || this.worldManager.currentRegionId === 'canyons';
         if (!canWinnetou) {
           this.ui.hud.showToast('Je ontmoet Winnetou pas verderop in Boek 1!', 'gold');
         } else {
@@ -1125,17 +1302,28 @@ export class GameEngine {
         );
       }
 
-      // AC Pillar: AC III Counter-Parry [Q]
+      // AC Pillar: AC III Counter-Parry [Q] (also underwater parry in SwimDuel!)
       if (this.input.consumeJustPressed('KeyQ')) {
-        const parryRes = this.combat.attemptCounter(this.player.equippedWeapon, this.enemies, this.player.position);
-        if (parryRes) {
-          const target = this.enemies.find((e) => e.id === parryRes.targetId);
-          if (target && parryRes.newStatus) target.applyStatus(parryRes.newStatus);
-          this.applyHonor(parryRes.honorDelta);
-          this.audio.playParryClang();
-          this.counterSlowTimer = 0.35;
-          this.cameraCtrl.addShake(0.32);
-          if (parryRes.message) this.ui.hud.showToast(parryRes.message, 'green');
+        if (this.swimDuel.active) {
+          const pr = this.swimDuel.triggerParry();
+          if (pr.ok) {
+            this.audio.playParryClang();
+            this.counterSlowTimer = 0.35;
+            this.cameraCtrl.addShake(0.32);
+            this.ui.hud.showToast('⚡ Mesarm geblokkeerd onder water!', 'green');
+            if (pr.phaseCompleted) this.advanceMissionStage();
+          }
+        } else {
+          const parryRes = this.combat.attemptCounter(this.player.equippedWeapon, this.enemies, this.player.position);
+          if (parryRes) {
+            const target = this.enemies.find((e) => e.id === parryRes.targetId);
+            if (target && parryRes.newStatus) target.applyStatus(parryRes.newStatus);
+            this.applyHonor(parryRes.honorDelta);
+            this.audio.playParryClang();
+            this.counterSlowTimer = 0.35;
+            this.cameraCtrl.addShake(0.32);
+            if (parryRes.message) this.ui.hud.showToast(parryRes.message, 'green');
+          }
         }
       }
 
@@ -1320,6 +1508,45 @@ export class GameEngine {
         }
       }
 
+      // Epic 6-phase River Duel update & water splash sprites
+      if (this.swimDuel.active) {
+        const moveF = (this.input.isDown('KeyW') ? 1 : 0) - (this.input.isDown('KeyS') ? 1 : 0);
+        const sdRes = this.swimDuel.update(rawDt, moveF > 0, this.player.isCrouching);
+        if (Math.random() < rawDt * (moveF > 0 ? 11 : 4)) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: TextureFactory.getVolumetricMistTexture(),
+              color: 0xdff5ff,
+              transparent: true,
+              opacity: 0.62,
+              depthWrite: false,
+            })
+          );
+          sp.position.set(
+            this.player.position.x + (Math.random() - 0.5) * 1.4,
+            this.player.position.y + 0.35,
+            this.player.position.z + (Math.random() - 0.5) * 1.4
+          );
+          sp.scale.setScalar(0.85 + Math.random() * 0.7);
+          this.sceneManager.scene.add(sp);
+          this.waterSplashes.push({
+            sprite: sp,
+            life: 0.65,
+            vx: (Math.random() - 0.5) * 1.8,
+            vy: 1.4 + Math.random() * 0.9,
+            vz: (Math.random() - 0.5) * 1.8,
+          });
+        }
+        if (sdRes.oxygenEmpty) {
+          this.ui.hud.showToast('💨 Naar boven voor lucht!', 'blue');
+        }
+        if (sdRes.phaseCompleted) {
+          this.advanceMissionStage();
+        }
+      }
+
+      this.narrator.update(rawDt);
+
       this.tracking.update(
         dt,
         this.elapsed,
@@ -1329,6 +1556,24 @@ export class GameEngine {
         this.viewpoints.inHaycart
       );
       this.checkStageProgression();
+    }
+
+    // Animate & clean up river duel water splash sprites
+    for (let i = this.waterSplashes.length - 1; i >= 0; i--) {
+      const p = this.waterSplashes[i];
+      p.life -= rawDt;
+      if (p.life <= 0) {
+        this.sceneManager.scene.remove(p.sprite);
+        (p.sprite.material as THREE.SpriteMaterial).dispose();
+        this.waterSplashes.splice(i, 1);
+      } else {
+        p.sprite.position.x += p.vx * rawDt;
+        p.sprite.position.y += p.vy * rawDt;
+        p.sprite.position.z += p.vz * rawDt;
+        p.vy -= 3.2 * rawDt;
+        p.sprite.scale.multiplyScalar(1 + rawDt * 0.8);
+        (p.sprite.material as THREE.SpriteMaterial).opacity = p.life * 0.75;
+      }
     }
 
     // Animate & clean up smoke pouch clouds
@@ -1481,6 +1726,8 @@ export class GameEngine {
 
     if (this.mode !== 'title') {
       const stage = this.missions.getCurrentStage();
+      this.ui.narrator.render(this.narrator.activeBlock, this.narrator.paragraphIndex);
+      this.ui.hud.setNarrationCinema(this.narrator.activeBlock?.mode === 'cinematic_reading');
       const contextPrompt = this.getACContextPrompt();
       const stealthLabel = this.eagle.active
         ? '🦅 ADELAAR-VERKENNER KÍ-HI [T]'
@@ -1495,11 +1742,13 @@ export class GameEngine {
         equippedWeapon: this.player.equippedWeapon,
         mission: this.missions.currentMission,
         stage,
+        stageIndex: this.missions.stageIndex,
         deadEyeActive: this.combat.deadEyeActive,
         eagleEyeActive: this.tracking.eagleEyeActive,
         timeOfDay: this.timeOfDay,
         weather: this.weather,
         protagonistName: CHARACTERS[this.player.characterId].name.split('(')[0].trim(),
+        alias: this.canonAlias,
         squadCommand: this.squadCommand,
         isMounted: this.player.isMounted,
         horseName: this.player.characterId === 'winnetou' ? 'Iltschi' : this.horse.name,
@@ -1509,6 +1758,7 @@ export class GameEngine {
         stealthLabel,
         contextPrompt,
         surveyTransit: this.survey.getTransitState(),
+        swimDuel: this.swimDuel.getSnapshot(),
         minimap: {
           regionId: this.worldManager.currentRegionId,
           playerX: this.player.position.x,
@@ -1574,6 +1824,7 @@ export class GameEngine {
 
     if (stage.type === 'dialogue' || stage.type === 'cutscene') {
       if (dist <= stage.radius && stage.dialogueLines && stage.dialogueLines.length > 0) {
+        this.narrator.interruptByDialogue();
         this.setMode(stage.type);
         this.ui.dialogue.start(stage.dialogueLines);
       } else if (dist <= stage.radius) {
@@ -1603,6 +1854,29 @@ export class GameEngine {
   }
 
   private handleContextActionF(): void {
+    // -1. Epic 6-phase River Duel actions
+    if (this.swimDuel.active) {
+      if (this.swimDuel.phase === 4) {
+        const res = this.swimDuel.triggerStrike();
+        if (res.ok) {
+          this.audio.playShot('fists');
+          this.ui.hud.showToast('👊 Shatterhand-vuistslag! Intschu-tschuna bewusteloos!', 'green');
+          if (res.phaseCompleted) this.advanceMissionStage();
+        }
+        return;
+      }
+      if (this.swimDuel.phase === 5) {
+        const res = this.swimDuel.triggerDiveRescue();
+        if (res.ok) {
+          this.applyHonor(20);
+          this.audio.playHonorChime(true);
+          this.ui.hud.showToast('🕊️ Je duikt terug en redt het bewusteloze opperhoofd (+20 Eer)!', 'green');
+          if (res.phaseCompleted) this.advanceMissionStage();
+        }
+        return;
+      }
+    }
+
     // 0. Survey Theodolite toggle
     if (this.survey.activeTransit) {
       this.survey.exitTransit();
@@ -1613,6 +1887,21 @@ export class GameEngine {
       this.survey.enterTransit(this.player.position.x, this.player.position.z);
       this.audio.playUI();
       return;
+    }
+
+    // 0a. Active 'interact' minimission stage within radius
+    const activeStage = this.missions.getCurrentStage();
+    if (activeStage?.type === 'interact') {
+      const dist = Math.hypot(
+        this.player.position.x - activeStage.targetLocation.x,
+        this.player.position.z - activeStage.targetLocation.z
+      );
+      if (dist <= Math.max(activeStage.radius, 14)) {
+        this.audio.playUI();
+        this.ui.hud.showToast(`✓ ${activeStage.title}`, 'green');
+        this.advanceMissionStage();
+        return;
+      }
     }
 
     // 0b. Realistic bison/grizzly harvest & skinning
@@ -1694,7 +1983,18 @@ export class GameEngine {
   }
 
   private getACContextPrompt(): string | undefined {
+    if (this.swimDuel.active) return this.swimDuel.getPrompt();
     if (this.survey.activeTransit) return undefined;
+    const activeStage = this.missions.getCurrentStage();
+    if (activeStage?.type === 'interact') {
+      const d = Math.hypot(
+        this.player.position.x - activeStage.targetLocation.x,
+        this.player.position.z - activeStage.targetLocation.z
+      );
+      if (d <= Math.max(activeStage.radius, 14)) {
+        return `[F] ${activeStage.title}`;
+      }
+    }
     const surveyPt = this.survey.findNearbyPoint(this.player.position.x, this.player.position.z, 11);
     if (surveyPt) {
       return `📐 [F] Stel Theodoliet op — Landmeten (${this.survey.completedCount + 1}/${this.survey.points.length})`;

@@ -561,33 +561,40 @@ body,
 
 .panel-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 20px;
+  gap: 10px;
+  padding: 12px 18px;
   border-bottom: 2px solid rgba(74, 49, 30, 0.35);
   background: rgba(74, 49, 30, 0.12);
 }
 
 .panel-header h2 {
   font-family: var(--serif);
-  font-size: 1.45rem;
-  letter-spacing: 0.05em;
+  font-size: 1.28rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .panel-tabs {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
 
 .tab-btn {
-  padding: 7px 14px;
+  padding: 6px 11px;
   border: 1px solid #4a311e;
   background: rgba(255, 250, 235, 0.45);
   color: var(--ink);
   font-family: var(--serif);
+  font-size: 0.78rem;
   font-weight: bold;
   cursor: pointer;
   border-radius: 3px;
+  white-space: nowrap;
 }
 
 .tab-btn.active {
@@ -1065,4 +1072,234 @@ body,
 
 .transit-fill.aligned {
   background: linear-gradient(90deg, #52b846, #96f082);
+}
+
+/* Karl May Narrator Overlay (Prisma Pockets style) */
+.narrator-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.narrator-layer.cinematic {
+  justify-content: space-between;
+  pointer-events: auto;
+}
+
+.narrator-cinema-top {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(8, 6, 4, 0.96) 0%, rgba(8, 6, 4, 0.85) 80%, transparent 100%);
+  padding: 20px 36px 28px;
+  text-align: center;
+  border-bottom: 1px solid rgba(212, 168, 83, 0.28);
+}
+
+.narrator-eyebrow {
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.narrator-title {
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+}
+
+.narrator-cinema-bot {
+  width: 100%;
+  background: linear-gradient(0deg, rgba(8, 6, 4, 0.97) 0%, rgba(8, 6, 4, 0.88) 82%, transparent 100%);
+  padding: 26px 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid rgba(212, 168, 83, 0.28);
+}
+
+.narrator-text {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.58;
+  color: var(--cream);
+  max-width: min(860px, 88vw);
+  text-align: center;
+  font-style: italic;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.narrator-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.narrator-progress {
+  font-size: 0.78rem;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+  margin-right: 4px;
+}
+
+.narrator-btn {
+  background: rgba(34, 23, 15, 0.92);
+  border: 1px solid var(--gold);
+  color: var(--cream);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  padding: 6px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.14s ease;
+}
+
+.narrator-btn:hover {
+  background: #8f2420;
+}
+
+.narrator-btn.skip {
+  border-color: rgba(212, 168, 83, 0.5);
+  color: var(--muted);
+}
+
+.narrator-btn.skip:hover {
+  color: var(--cream);
+}
+
+.narrator-subtitle-box {
+  margin-bottom: 52px;
+  width: min(760px, 88vw);
+  background: rgba(14, 10, 7, 0.88);
+  border: 1px solid rgba(212, 168, 83, 0.55);
+  border-left: 4px solid var(--gold);
+  border-radius: 4px;
+  padding: 12px 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.68);
+  pointer-events: auto;
+}
+
+.narrator-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+
+.narrator-sub-text {
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  line-height: 1.48;
+  color: var(--cream);
+  font-style: italic;
+}
+
+.narrator-sub-hint {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.narrator-mini-btn {
+  background: rgba(212, 168, 83, 0.14);
+  border: 1px solid rgba(212, 168, 83, 0.4);
+  color: var(--cream);
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.narrator-mini-btn:hover {
+  background: rgba(143, 36, 32, 0.8);
+  border-color: var(--gold);
+}
+
+/* Epic 6-Phase River Duel Overlay (Winnetou I, M18) */
+.swim-duel-overlay {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(470px, 88vw);
+  background: rgba(12, 22, 32, 0.9);
+  border: 2px solid #5eb0d9;
+  border-radius: 5px;
+  padding: 12px 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 22;
+}
+
+.swim-duel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--serif);
+  color: #bfe9ff;
+  font-size: 0.94rem;
+}
+
+.swim-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: #d8ecf7;
+}
+
+.swim-bar {
+  height: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.swim-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b9c54, #82e088);
+  transition: width 0.08s linear;
+}
+
+.swim-fill.oxygen {
+  background: linear-gradient(90deg, #1d7fb8, #67d8ff);
+}
+
+.swim-fill.oxygen.low {
+  background: linear-gradient(90deg, #c9332b, #ff7a52);
+}
+
+.swim-prompt {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 0.92rem;
+  font-weight: bold;
+  color: #ffe28a;
+  padding-top: 2px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.swim-prompt.flash {
+  color: #fff3b0;
+  animation: swimPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes swimPulse {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
 }

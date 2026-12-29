@@ -3,6 +3,7 @@ import type { WeaponId } from '../types';
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private duckGain: GainNode | null = null;
   private muted = false;
   private musicTimer = 0;
   private musicStep = 0;
@@ -16,11 +17,23 @@ export class AudioEngine {
       this.ctx = new AC();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.28;
-      this.masterGain.connect(this.ctx.destination);
+      this.duckGain = this.ctx.createGain();
+      this.duckGain.gain.value = 1.0;
+      this.masterGain.connect(this.duckGain);
+      this.duckGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+  }
+
+  setNarrationDucking(active: boolean, rampSec = 0.8): void {
+    if (!this.ctx || !this.duckGain) return;
+    const now = this.ctx.currentTime;
+    const target = active ? 0.26 : 1.0;
+    this.duckGain.gain.cancelScheduledValues(now);
+    this.duckGain.gain.setValueAtTime(this.duckGain.gain.value, now);
+    this.duckGain.gain.linearRampToValueAtTime(target, now + (active ? rampSec : 1.2));
   }
 
   toggleMute(): boolean {

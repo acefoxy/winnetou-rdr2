@@ -133,6 +133,10 @@ export interface SaveSlotData {
   discoveredLandmarks: string[];
   unlockedCodexIds: string[];
   horseTier?: HorseTier;
+  canonAlias?: string;
+  canonItems?: string[];
+  unlockedNarrationIds?: string[];
+  completedNarrationIds?: string[];
   syncedViewpoints?: string[];
   tribeReputations?: Record<string, number>;
   sabotagedCamps?: string[];

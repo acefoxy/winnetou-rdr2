@@ -19,7 +19,9 @@ export type StageType =
   | 'cutscene'
   | 'survey'
   | 'target_practice'
-  | 'river_swim';
+  | 'river_swim'
+  | 'interact'
+  | 'swim_duel';
 
 export type SetPieceId =
   | 'steam_train'
@@ -93,6 +95,11 @@ export interface MissionStage {
   unlockWeapons?: WeaponId[];
   unlockHorse?: HorseTier;
   equipWeapon?: WeaponId;
+  lockWeapons?: WeaponId[];
+  setAlias?: string;
+  addItem?: string;
+  rep?: Record<string, number>;
+  narrationId?: string;
   surveyPoints?: { x: number; z: number; label: string }[];
   herdSize?: number;
   harvestRequired?: boolean;
@@ -159,7 +166,7 @@ export interface CharacterAppearance {
   pantsColor: string;
   accentColor: string;
   hairColor: string;
-  hatStyle: 'wide_brim' | 'fur_cap' | 'feather' | 'apache_headband' | 'turban' | 'bowler' | 'sombrero' | 'none';
+  hatStyle: 'wide_brim' | 'fur_cap' | 'feather' | 'apache_headband' | 'mohawk_feathers' | 'turban' | 'bowler' | 'sombrero' | 'none';
   hatColor: string;
   beard?: boolean;
   weapon?: WeaponId;
@@ -167,6 +174,30 @@ export interface CharacterAppearance {
   widthScale?: number;
   horseColor?: string;
   horseBlaze?: boolean;
+  distinctive?:
+    | 'shatterhand'
+    | 'winnetou'
+    | 'sam_hawkens'
+    | 'dick_stone'
+    | 'will_parker'
+    | 'intschu_tschuna'
+    | 'nscho_tschi'
+    | 'klekih_petra'
+    | 'mr_henry'
+    | 'bancroft'
+    | 'rattler'
+    | 'tangua'
+    | 'santer';
+  glasses?: boolean;
+  apron?: boolean;
+  longWhiteBeard?: boolean;
+  redNose?: boolean;
+  tallBoots?: boolean;
+  warPaint?: 'apache' | 'kiowa' | 'none';
+  female?: boolean;
+  whiskyBottle?: boolean;
+  featherCount?: number;
+  hairPipes?: boolean;
 }
 
 export interface CharacterDef {

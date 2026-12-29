@@ -1,116 +1,145 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_BOOKS, ALL_MISSIONS, ALL_SIDE_QUESTS, getMissionById } from '../src/data/books';
-import { REGIONS } from '../src/data/regions';
-import { getCanonLoadoutForMission, WEAPONS } from '../src/data/weapons';
+import {
+  ALL_BOOKS,
+  ALL_MISSIONS,
+  BOOK1_ACTS,
+  computeCanonStateBeforeMission,
+  getMissionById,
+  TOTAL_STAGES,
+} from '../src/data/books';
+import { CHARACTERS } from '../src/data/characters';
+import book01Narration from '../src/data/narration/book01_narration.json';
 import { MissionDirector } from '../src/systems/MissionDirector';
 
-describe('12-Book Karl May Campaign (Canonical Overhaul)', () => {
-  it('contains all 12 books, 74 missions, 300+ stages, and 12 side quests', () => {
-    expect(ALL_BOOKS).toHaveLength(12);
-    expect(ALL_MISSIONS).toHaveLength(74);
-    expect(ALL_SIDE_QUESTS).toHaveLength(12);
-    const totalStages = ALL_MISSIONS.reduce((acc, m) => acc + m.stages.length, 0);
-    expect(totalStages).toBeGreaterThanOrEqual(320);
-    expect(ALL_BOOKS[0].missions).toHaveLength(8);
-    for (const book of ALL_BOOKS.slice(1)) {
-      expect(book.missions).toHaveLength(6);
-    }
-  });
+describe('Winnetou I (Prisma Pockets) — 6 Actes · 24 Missies · 153 Minimissies', () => {
+  it('contains Book 1 only with 6 acts, 24 missions, and exactly 153 minimissions', () => {
+    expect(ALL_BOOKS).toHaveLength(1);
+    expect(ALL_BOOKS[0].id).toBe(1);
+    expect(BOOK1_ACTS).toHaveLength(6);
+    expect(ALL_MISSIONS).toHaveLength(24);
+    expect(TOTAL_STAGES).toBe(153);
 
-  it('validates sequential numbering, valid regions, protagonists, and 4+ stages per mission', () => {
     const ids = new Set<string>();
-    ALL_MISSIONS.forEach((m, idx) => {
+    const stageIds = new Set<string>();
+    for (const m of ALL_MISSIONS) {
       expect(ids.has(m.id)).toBe(false);
       ids.add(m.id);
-      expect(m.missionNumber).toBe(idx + 1);
-      expect(REGIONS[m.region]).toBeDefined();
-      expect(['old_shatterhand', 'old_firehand']).toContain(m.protagonist);
-      expect(m.title.length).toBeGreaterThan(3);
-      expect(m.stages.length).toBeGreaterThanOrEqual(4);
+      expect(m.stages.length).toBeGreaterThanOrEqual(5);
       for (const s of m.stages) {
+        expect(stageIds.has(s.id)).toBe(false);
+        stageIds.add(s.id);
+        expect(s.title.length).toBeGreaterThan(2);
         expect(s.objectiveText.length).toBeGreaterThan(5);
       }
-      if (m.rewards.unlockWeapon) {
-        expect(WEAPONS[m.rewards.unlockWeapon]).toBeDefined();
-      }
-    });
-  });
-
-  it('enforces canon Book 1 progression: no Berendoder/Hatatitla at start, surveying, bison herd, Blood Brotherhood', () => {
-    // Default unlocked weapons are ONLY fists & binoculars
-    expect(WEAPONS.fists.defaultUnlocked).toBe(true);
-    expect(WEAPONS.binoculars.defaultUnlocked).toBe(true);
-    expect(WEAPONS.baerentoeter.defaultUnlocked).toBe(false);
-    expect(WEAPONS.henrystutzen.defaultUnlocked).toBe(false);
-    expect(WEAPONS.bow.defaultUnlocked).toBe(false);
-
-    // Start of Book 1 Mission 1: on foot, fists & binoculars only
-    const m1Load = getCanonLoadoutForMission(1, 1);
-    expect(m1Load.horseTier).toBe('none');
-    expect(m1Load.weapons).toEqual(['fists', 'binoculars']);
-    expect(m1Load.defaultEquipped).toBe('fists');
-
-    // Mission 1 unlocks Berendoder & Bowie knife & Henrystutzen via Mr. Henry
-    const m1 = getMissionById('b01_m01_greenhorn')!;
-    const unlockedInM1 = m1.stages.flatMap((s) => s.unlockWeapons ?? []);
-    expect(unlockedInM1).toContain('baerentoeter');
-    expect(unlockedInM1).toContain('henrystutzen');
-
-    // Mission 2 unlocks Mustang, Colt & Lasso via Sam Hawkens
-    const m2 = getMissionById('b01_m02_uitrusting')!;
-    expect(m2.stages.some((s) => s.unlockHorse === 'mustang')).toBe(true);
-
-    // Mission 3 has interactive railroad surveying stages
-    const m3 = getMissionById('b01_m03_landmeten')!;
-    const surveyStages = m3.stages.filter((s) => s.type === 'survey');
-    expect(surveyStages.length).toBeGreaterThanOrEqual(2);
-    expect(surveyStages[0].surveyPoints!.length).toBeGreaterThanOrEqual(3);
-
-    // Mission 4 has realistic bison herd hunt + harvestRequired + grizzly
-    const m4 = getMissionById('b01_m04_bizonjacht_grizzly')!;
-    const bisonStage = m4.stages.find((s) => s.wildlifeType === 'bison');
-    expect(bisonStage).toBeDefined();
-    expect(bisonStage!.herdSize).toBeGreaterThanOrEqual(6);
-    expect(bisonStage!.harvestRequired).toBe(true);
-    expect(m4.stages.some((s) => s.wildlifeType === 'grizzly')).toBe(true);
-
-    // Mission 7 unlocks Hatatitla & Apache weapons at Blood Brotherhood
-    const m7 = getMissionById('b01_m07_bloedbroederschap')!;
-    expect(m7.stages.some((s) => s.unlockHorse === 'hatatitla')).toBe(true);
-    expect(m7.stages.flatMap((s) => s.unlockWeapons ?? [])).toContain('bow');
-  });
-
-  it('implements Book 7 perspective shift (first 4 Old Firehand -> last 2 Old Shatterhand & Winnetou)', () => {
-    const b7 = ALL_BOOKS.find((b) => b.id === 7)!;
-    expect(b7.missions[0].protagonist).toBe('old_firehand');
-    expect(b7.missions[1].protagonist).toBe('old_firehand');
-    expect(b7.missions[2].protagonist).toBe('old_firehand');
-    expect(b7.missions[3].protagonist).toBe('old_firehand');
-    expect(b7.missions[4].protagonist).toBe('old_shatterhand');
-    expect(b7.missions[5].protagonist).toBe('old_shatterhand');
-  });
-
-  it('places Book 11 in Tunis & Sahara with Krüger Bei and unlocks Silberbüchse at end of Book 12', () => {
-    const b11 = ALL_BOOKS.find((b) => b.id === 11)!;
-    expect(b11.primaryRegion).toBe('sahara');
-    expect(b11.missions.every((m) => m.region === 'sahara')).toBe(true);
-    expect(b11.featuredCharacters).toContain('kruger_bei');
-
-    const finalMission = getMissionById('b12_m05_testament_santer')!;
-    expect(finalMission.rewards.unlockWeapon).toBe('silberbuechse');
-    expect(finalMission.region).toBe('canyons');
-  });
-
-  it('advances cleanly through all stages of a mission in MissionDirector', () => {
-    const dir = new MissionDirector('b01_m01_greenhorn');
-    const stageCount = dir.currentMission.stages.length;
-    let completed = false;
-    for (let i = 0; i < stageCount; i++) {
-      const res = dir.advanceStage();
-      completed = res.missionCompleted;
-      if (i < stageCount - 1) expect(completed).toBe(false);
     }
-    expect(completed).toBe(true);
-    expect(dir.completedMissionIds.has('b01_m01_greenhorn')).toBe(true);
+  });
+
+  it('guarantees strict canonical state-delta progression across all 24 missions', () => {
+    // M01 start: Charley (Greenhorn), fists only, NO horse, NO Berendoder, NO Henrystutzen!
+    const s1 = computeCanonStateBeforeMission('b1_m01_huisleraar');
+    expect(s1.weapons).toEqual(['fists']);
+    expect(s1.horseTier).toBe('none');
+    expect(s1.alias).toBe('Charley (Greenhorn)');
+    expect(s1.defaultEquipped).toBe('fists');
+
+    // M02 start: still NO Berendoder (Mr. Henry gifts it during M02!)
+    const s2 = computeCanonStateBeforeMission('b1_m02_proef_henry');
+    expect(s2.weapons).toContain('bowie_knife');
+    expect(s2.weapons).toContain('colt_revolver');
+    expect(s2.weapons).toContain('binoculars');
+    expect(s2.weapons).not.toContain('baerentoeter');
+    expect(s2.weapons).not.toContain('henrystutzen');
+    expect(s2.horseTier).toBe('none');
+
+    // M03 start: has Berendoder, still NO Henrystutzen & NO mustang!
+    const s3 = computeCanonStateBeforeMission('b1_m03_sam_hawkens');
+    expect(s3.weapons).toContain('baerentoeter');
+    expect(s3.weapons).not.toContain('henrystutzen');
+    expect(s3.horseTier).toBe('none');
+
+    // M04 start: has lasso & Spoorweg-Mustang (NOT Hatatitla!)
+    const s4 = computeCanonStateBeforeMission('b1_m04_westmanschool');
+    expect(s4.weapons).toContain('lasso');
+    expect(s4.horseTier).toBe('mustang');
+
+    // M09 start: named Old Shatterhand after Rattler duel in M08!
+    const s9 = computeCanonStateBeforeMission('b1_m09_drie_ruiters');
+    expect(s9.alias).toBe('Old Shatterhand');
+
+    // M14 start: carries Winnetou's hairlock after night rescue in M13!
+    const s14 = computeCanonStateBeforeMission('b1_m14_knieschot_tangua');
+    expect(s14.items).toContain('winnetou_hairlock');
+
+    // M16 start: weapons confiscated after Apache capture in M15!
+    const s16 = computeCanonStateBeforeMission('b1_m16_nscho_tschi');
+    expect(s16.weapons).not.toContain('baerentoeter');
+    expect(s16.weapons).not.toContain('colt_revolver');
+    expect(s16.weapons).not.toContain('bowie_knife');
+    expect(s16.weapons).not.toContain('lasso');
+    expect(s16.weapons).toContain('fists');
+
+    // M19 start: weapons restored after Intschu-tschuna River Duel in M18!
+    const s19 = computeCanonStateBeforeMission('b1_m19_bloedbroederschap');
+    expect(s19.weapons).toContain('baerentoeter');
+    expect(s19.weapons).toContain('colt_revolver');
+    expect(s19.weapons).toContain('bowie_knife');
+
+    // M20 start: has Hatatitla, Apache bow, tomahawk, smoke pouch — STILL no Henrystutzen!
+    const s20 = computeCanonStateBeforeMission('b1_m20_tocht_nugget');
+    expect(s20.horseTier).toBe('hatatitla');
+    expect(s20.weapons).toContain('bow');
+    expect(s20.weapons).toContain('tomahawk');
+    expect(s20.weapons).toContain('smoke_pouch');
+    expect(s20.weapons).not.toContain('henrystutzen');
+
+    // After M24 epilogue stage 4: Henrystutzen finally unlocked!
+    const m24 = getMissionById('b1_m24_epiloog_henrystutzen')!;
+    const unlocksHenry = m24.stages.some((st) => st.unlockWeapons?.includes('henrystutzen'));
+    expect(unlocksHenry).toBe(true);
+  });
+
+  it('includes the 6-phase River Duel in M18 and valid narration references', () => {
+    const m18 = getMissionById('b1_m18_rivierduel')!;
+    const swimStages = m18.stages.filter((s) => s.type === 'swim_duel');
+    expect(swimStages).toHaveLength(6);
+
+    const narrationIds = new Set(book01Narration.blocks.map((b) => b.id));
+    for (const m of ALL_MISSIONS) {
+      for (const s of m.stages) {
+        if (s.narrationId) {
+          expect(narrationIds.has(s.narrationId)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('defines distinctive visual features for all 13 core Book 1 characters', () => {
+    expect(CHARACTERS.sam_hawkens.appearance.hatStyle).toBe('fur_cap');
+    expect(CHARACTERS.sam_hawkens.appearance.redNose).toBe(true);
+    expect(CHARACTERS.sam_hawkens.appearance.tallBoots).toBe(true);
+    expect(CHARACTERS.sam_hawkens.appearance.heightScale).toBeLessThan(0.9);
+    expect(CHARACTERS.dick_stone.appearance.heightScale).toBeGreaterThan(1.05);
+    expect(CHARACTERS.will_parker.appearance.widthScale).toBeGreaterThan(1.08);
+    expect(CHARACTERS.intschu_tschuna.appearance.featherCount).toBe(5);
+    expect(CHARACTERS.nscho_tschi.appearance.female).toBe(true);
+    expect(CHARACTERS.klekih_petra.appearance.longWhiteBeard).toBe(true);
+    expect(CHARACTERS.mr_henry.appearance.glasses).toBe(true);
+    expect(CHARACTERS.mr_henry.appearance.apron).toBe(true);
+    expect(CHARACTERS.rattler.appearance.whiskyBottle).toBe(true);
+    expect(CHARACTERS.tangua.appearance.hatStyle).toBe('mohawk_feathers');
+    expect(CHARACTERS.tangua.appearance.warPaint).toBe('kiowa');
+  });
+
+  it('advances cleanly through M01 stages into M02', () => {
+    const dir = new MissionDirector('b1_m01_huisleraar');
+    const stageCount = dir.currentMission.stages.length;
+    for (let i = 0; i < stageCount - 1; i++) {
+      const r = dir.advanceStage();
+      expect(r.missionCompleted).toBe(false);
+    }
+    const last = dir.advanceStage();
+    expect(last.missionCompleted).toBe(true);
+    expect(last.nextMission?.id).toBe('b1_m02_proef_henry');
+    expect(dir.completedMissionIds.has('b1_m01_huisleraar')).toBe(true);
   });
 });

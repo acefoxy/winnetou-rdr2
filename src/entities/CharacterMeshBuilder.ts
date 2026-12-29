@@ -122,14 +122,37 @@ function makeSmoothHat(appearance: CharacterAppearance): THREE.Group {
     band.position.y = 0.025;
     g.add(brim, crown, band);
   } else if (appearance.hatStyle === 'fur_cap') {
-    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.08, 8, 18), hatMat);
+    // Extra-bushy raccoon fur cap with striped tail (Sam Hawkens' wig cover!)
+    const cap = new THREE.Mesh(new THREE.CapsuleGeometry(0.142, 0.09, 8, 18), hatMat);
     cap.rotation.x = Math.PI * 0.5;
-    cap.scale.set(1.02, 1.05, 0.85);
-    cap.position.y = 0.05;
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.22, 6, 10), hatMat);
-    tail.position.set(0, -0.06, -0.18);
-    tail.rotation.x = 0.35;
+    cap.scale.set(1.12, 1.12, 0.92);
+    cap.position.y = 0.052;
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.28, 6, 10), hatMat);
+    tail.position.set(0, -0.09, -0.2);
+    tail.rotation.x = 0.3;
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0x221810, roughness: 0.95 });
+    for (let s = 0; s < 3; s++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.008, 5, 10), stripeMat);
+      ring.rotation.x = Math.PI * 0.5 + 0.3;
+      ring.position.set(0, -0.04 - s * 0.07, -0.18 - s * 0.025);
+      g.add(ring);
+    }
     g.add(cap, tail);
+  } else if (appearance.hatStyle === 'mohawk_feathers') {
+    // Bold Kiowa warrior crest (Tangua!)
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.134, 0.048, 24), bandMat);
+    band.position.y = 0.01;
+    g.add(band);
+    for (let i = 0; i < 6; i++) {
+      const f = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.016, 0.18 + (i % 2) * 0.06, 5, 8),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xb92b27 : 0x1e1816, roughness: 0.65 })
+      );
+      f.scale.set(0.45, 1.0, 1.25);
+      f.position.set(0, 0.12 + Math.sin(i * 0.45) * 0.04, 0.08 - i * 0.048);
+      f.rotation.x = -0.15 - i * 0.18;
+      g.add(f);
+    }
   } else if (appearance.hatStyle === 'bowler') {
     const brim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.026, 10, 24), hatMat);
     brim.rotation.x = Math.PI * 0.5;
@@ -152,16 +175,17 @@ function makeSmoothHat(appearance: CharacterAppearance): THREE.Group {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.132, 0.052, 24), bandMat);
     band.position.y = 0.01;
     g.add(band);
-    const count = appearance.hatStyle === 'feather' ? 3 : 1;
+    const count = appearance.featherCount ?? (appearance.hatStyle === 'feather' ? 3 : 1);
     for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) * 0.5);
       const feather = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.018, 0.22, 5, 8),
-        new THREE.MeshStandardMaterial({ color: i === 0 ? 0xf5f0e6 : 0xb92b27, roughness: 0.65 })
+        new THREE.CapsuleGeometry(0.017, 0.24 - Math.abs(spread) * 0.02, 5, 8),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xf5f0e6 : 0xb92b27, roughness: 0.65 })
       );
-      feather.scale.set(0.55, 1.0, 1.25);
-      feather.position.set((i - (count - 1) * 0.5) * 0.052, 0.13, -0.11);
-      feather.rotation.x = -0.45;
-      feather.rotation.z = (i - (count - 1) * 0.5) * -0.18;
+      feather.scale.set(0.5, 1.0, 1.25);
+      feather.position.set(spread * 0.048, 0.14 - Math.abs(spread) * 0.01, -0.1);
+      feather.rotation.x = -0.38;
+      feather.rotation.z = spread * -0.22;
       g.add(feather);
     }
   }
@@ -313,7 +337,10 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
   const wScale = appearance.widthScale ?? 1;
   group.scale.set(wScale, hScale, wScale);
 
-  const isApache = appearance.hatStyle === 'apache_headband' || appearance.hatStyle === 'feather';
+  const isApache =
+    appearance.hatStyle === 'apache_headband' ||
+    appearance.hatStyle === 'feather' ||
+    appearance.hatStyle === 'mohawk_feathers';
   const coatTex = TextureFactory.getFabricCoatTexture(
     appearance.coatColor,
     appearance.accentColor,
@@ -322,8 +349,13 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
   const faceTex = TextureFactory.getFaceTexture(
     appearance.skinColor,
     appearance.hairColor,
-    appearance.beard,
-    isApache
+    appearance.beard && !appearance.female,
+    isApache,
+    {
+      redNose: appearance.redNose,
+      warPaint: appearance.warPaint,
+      female: appearance.female,
+    }
   );
 
   const skinMat = new THREE.MeshStandardMaterial({
@@ -402,6 +434,13 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
     const heel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.036, 0.068), bootMat);
     heel.position.set(0, -0.482, -0.02);
     knee.add(calf, bootFoot, bootToe, heel);
+
+    // Oversized flared over-the-knee boots (Sam Hawkens!)
+    if (appearance.tallBoots) {
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.068, 0.16, 10), bootMat);
+      cuff.position.set(0, 0.04, 0);
+      knee.add(cuff);
+    }
 
     leg.rotation.y = side * 0.05;
     leg.add(thigh, kneeCap, knee);
@@ -508,6 +547,45 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
     body.add(pendant);
   }
 
+  // Distinctive character props:
+  if (appearance.apron) {
+    // Heavy brown leather gunsmith apron (Mr. Henry!)
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0x4f301a, roughness: 0.85 });
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.03), apronMat);
+    apron.position.set(0, 0.99, 0.148);
+    body.add(apron);
+  }
+  if (appearance.whiskyBottle) {
+    // Green glass whisky bottle hanging at belt (Rattler!)
+    const bottle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.034, 0.2, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2e5c32, roughness: 0.2, metalness: 0.1 })
+    );
+    bottle.position.set(-0.18, 0.84, 0.08);
+    bottle.rotation.z = 0.22;
+    body.add(bottle);
+  }
+  if (appearance.hairPipes) {
+    // Horizontal bone-tube Kiowa breastplate (Tangua!)
+    const boneMat = new THREE.MeshStandardMaterial({ color: 0xded3b8, roughness: 0.58 });
+    for (let r = 0; r < 5; r++) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.22, 6), boneMat);
+      pipe.rotation.z = Math.PI * 0.5;
+      pipe.position.set(0, 1.39 - r * 0.036, 0.145);
+      body.add(pipe);
+    }
+  }
+  if (appearance.female) {
+    // Turquoise Apache shoulder shawl & longer suede dress skirt (Nscho-tschi!)
+    const shawlMat = new THREE.MeshStandardMaterial({ color: appearance.accentColor, roughness: 0.92, side: THREE.DoubleSide });
+    const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.23, 0.18, 16, 1, true), shawlMat);
+    shawl.position.set(0, 1.4, 0);
+    const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.44, 16, 1, true), coatMat);
+    dress.position.set(0, 0.68, 0);
+    (dress.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    body.add(shawl, dress);
+  }
+
   // Sculpted realistic adult head (~0.215m tall, cranium + jaw/chin + brow ridge)
   const head = new THREE.Group();
   head.position.set(0, 1.68, 0.01);
@@ -534,14 +612,22 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
   head.add(neck, cranium, jaw, brow, nose);
 
   // Sculpted hair / long braided Apache hair
-  if (isApache) {
-    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.084, 0.24, 8, 14), hairMat);
-    backHair.position.set(0, -0.09, -0.055);
+  if (isApache || appearance.longWhiteBeard) {
+    const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.084, appearance.longWhiteBeard ? 0.34 : 0.24, 8, 14), hairMat);
+    backHair.position.set(0, appearance.longWhiteBeard ? -0.14 : -0.09, -0.055);
     head.add(backHair);
-    for (const side of [-1, 1]) {
-      const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.26, 6, 10), hairMat);
-      braid.position.set(side * 0.082, -0.13, 0.02);
-      head.add(braid);
+    if (isApache) {
+      for (const side of [-1, 1]) {
+        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.26, 6, 10), hairMat);
+        braid.position.set(side * 0.082, -0.13, 0.02);
+        head.add(braid);
+        if (appearance.female) {
+          const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 6, 10), accentMat);
+          ribbon.rotation.x = Math.PI * 0.5;
+          ribbon.position.set(side * 0.082, -0.22, 0.02);
+          head.add(ribbon);
+        }
+      }
     }
   } else {
     const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.086, 0.05, 8, 14), hairMat);
@@ -549,11 +635,29 @@ export function buildCharacterMesh(appearance: CharacterAppearance): RiggedChara
     head.add(backHair);
   }
 
-  if (appearance.beard) {
+  if (appearance.longWhiteBeard) {
+    // Flowing silver-white beard (Klekih-petra!)
+    const longB = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.26, 12), hairMat);
+    longB.rotation.x = Math.PI;
+    longB.position.set(0, -0.17, 0.058);
+    head.add(longB);
+  } else if (appearance.beard && !appearance.female) {
     const beard = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 10), hairMat);
     beard.scale.set(0.84, 0.68, 0.8);
     beard.position.set(0, -0.074, 0.042);
     head.add(beard);
+  }
+
+  if (appearance.glasses) {
+    // Thin brass spectacles perched on nose (Mr. Henry!)
+    for (const side of [-1, 1]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 6, 14), brassMat);
+      rim.position.set(side * 0.032, 0.01, 0.098);
+      head.add(rim);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.005, 0.005), brassMat);
+    bridge.position.set(0, 0.012, 0.098);
+    head.add(bridge);
   }
 
   const hat = makeSmoothHat(appearance);

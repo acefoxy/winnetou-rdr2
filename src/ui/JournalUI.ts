@@ -1,8 +1,8 @@
-import { ALL_BOOKS, ALL_MISSIONS } from '../data/books';
+import { ALL_MISSIONS, BOOK1_ACTS, TOTAL_STAGES } from '../data/books';
 import { CHARACTER_LIST } from '../data/characters';
 import { CODEX_ENTRIES } from '../data/codex';
 import { VIEWPOINTS } from '../data/viewpoints';
-import type { TribeDef } from '../types';
+import type { NarrationBlock, TribeDef } from '../types';
 
 export interface JournalTribeEntry extends TribeDef {
   reputation: number;
@@ -14,17 +14,26 @@ export interface JournalTribeEntry extends TribeDef {
 export class JournalUI {
   public readonly element: HTMLElement;
   private content: HTMLElement;
-  private tab: 'books' | 'tribes' | 'characters' | 'codex' | 'controls' = 'books';
+  private tab: 'books' | 'narration' | 'tribes' | 'characters' | 'codex' | 'controls' = 'books';
   private completedIds = new Set<string>();
   private syncedViewpoints = new Set<string>();
   private tribes: JournalTribeEntry[] = [];
+  private narratorBlocks: NarrationBlock[] = [];
+  private unlockedNarrationIds = new Set<string>();
+  private completedNarrationIds = new Set<string>();
   private currentMissionId = '';
   private onStartMission: (missionId: string) => void;
+  private onPlayNarration?: (blockId: string) => void;
   private onClose: () => void;
 
-  constructor(onStartMission: (missionId: string) => void, onClose: () => void) {
+  constructor(
+    onStartMission: (missionId: string) => void,
+    onClose: () => void,
+    onPlayNarration?: (blockId: string) => void
+  ) {
     this.onStartMission = onStartMission;
     this.onClose = onClose;
+    this.onPlayNarration = onPlayNarration;
     this.element = document.createElement('div');
     this.element.className = 'modal-backdrop';
     this.element.style.display = 'none';
@@ -34,12 +43,13 @@ export class JournalUI {
 
     const header = document.createElement('div');
     header.className = 'panel-header';
-    header.innerHTML = `<h2>📖 Kroniekboek — Alle 12 Karl May-Boeken</h2>`;
+    header.innerHTML = `<h2>📖 Kroniekboek — Winnetou I (Prisma Pockets)</h2>`;
 
     const tabs = document.createElement('div');
     tabs.className = 'panel-tabs';
     const tabDefs: [typeof this.tab, string][] = [
-      ['books', `12 Boeken (${ALL_MISSIONS.length} Missies)`],
+      ['books', `6 Actes · ${ALL_MISSIONS.length} Missies`],
+      ['narration', 'Vertellingen'],
       ['tribes', 'Stammen & Uitkijkpunten'],
       ['characters', 'Personages'],
       ['codex', 'Encyclopedie'],
@@ -75,12 +85,22 @@ export class JournalUI {
     completedMissionIds: Set<string>,
     currentMissionId: string,
     syncedViewpoints: Set<string> = new Set(),
-    tribes: JournalTribeEntry[] = []
+    tribes: JournalTribeEntry[] = [],
+    narration?: {
+      blocks: NarrationBlock[];
+      unlockedIds: Set<string>;
+      completedIds: Set<string>;
+    }
   ): void {
     this.completedIds = completedMissionIds;
     this.currentMissionId = currentMissionId;
     this.syncedViewpoints = syncedViewpoints;
     this.tribes = tribes;
+    if (narration) {
+      this.narratorBlocks = narration.blocks;
+      this.unlockedNarrationIds = narration.unlockedIds;
+      this.completedNarrationIds = narration.completedIds;
+    }
     this.element.style.display = 'flex';
     this.render();
   }
@@ -94,26 +114,26 @@ export class JournalUI {
     if (this.tab === 'books') {
       const summary = document.createElement('p');
       summary.style.marginBottom = '12px';
-      summary.innerHTML = `<strong>Voortgang: ${this.completedIds.size} / ${ALL_MISSIONS.length} missies voltooid</strong> — Klik op <em>Start</em> bij elke missie uit de 12 boeken.`;
+      summary.innerHTML = `<strong>Winnetou I (Prisma Pockets / Het Spectrum): 6 Actes · ${ALL_MISSIONS.length} Missies · ${TOTAL_STAGES} Minimissies</strong> — Voortgang: ${this.completedIds.size}/${ALL_MISSIONS.length} missies voltooid.`;
       this.content.appendChild(summary);
 
       const grid = document.createElement('div');
       grid.className = 'book-grid';
-      for (const book of ALL_BOOKS) {
+      for (const act of BOOK1_ACTS) {
         const card = document.createElement('div');
         card.className = 'book-card';
-        const doneCount = book.missions.filter((m) => this.completedIds.has(m.id)).length;
+        const doneCount = act.missions.filter((m) => this.completedIds.has(m.id)).length;
+        const stageCount = act.missions.reduce((sum, m) => sum + m.stages.length, 0);
         card.innerHTML = `
-          <h3>Boek ${book.number}: ${book.title}</h3>
-          <div class="book-meta">${book.originalTitle} · ${doneCount}/${book.missions.length} missies</div>
-          <p style="font-size:0.78rem;margin-bottom:8px;line-height:1.35">${book.summary}</p>
+          <h3>${act.title}</h3>
+          <div class="book-meta">${act.subtitle} · ${doneCount}/${act.missions.length} missies · ${stageCount} etappes</div>
         `;
-        for (const m of book.missions) {
+        for (const m of act.missions) {
           const isDone = this.completedIds.has(m.id);
           const isCur = m.id === this.currentMissionId;
           const row = document.createElement('div');
           row.className = 'mission-row';
-          row.innerHTML = `<span>${isDone ? '✓ ' : isCur ? '▶ ' : ''}${m.missionNumber}. ${m.title}${m.protagonist === 'old_firehand' ? ' <em>(Old Firehand)</em>' : ''}</span>`;
+          row.innerHTML = `<span>${isDone ? '✓ ' : isCur ? '▶ ' : ''}${m.missionNumber}. ${m.title} <em style="color:#6b4b2e">(${m.stages.length} etappes)</em></span>`;
           const btn = document.createElement('button');
           btn.textContent = isCur ? 'Huidig' : 'Start';
           btn.addEventListener('click', () => {
@@ -122,6 +142,45 @@ export class JournalUI {
           });
           row.appendChild(btn);
           card.appendChild(row);
+        }
+        grid.appendChild(card);
+      }
+      this.content.appendChild(grid);
+    } else if (this.tab === 'narration') {
+      const intro = document.createElement('p');
+      intro.style.marginBottom = '12px';
+      const unlockedCount = this.narratorBlocks.filter((b) => this.unlockedNarrationIds.has(b.id)).length;
+      intro.innerHTML = `<strong>🎙️ Vertellingen (Luisterboek) — ${unlockedCount} / ${this.narratorBlocks.length} ontgrendeld</strong> — Herbeluister fragmenten in klassieke Prisma-pocketstijl. Gebruik <strong>[→]</strong> voor volgende alinea of <strong>[X]</strong> om over te slaan.`;
+      this.content.appendChild(intro);
+
+      const grid = document.createElement('div');
+      grid.className = 'book-grid';
+      for (const b of this.narratorBlocks) {
+        const unlocked = this.unlockedNarrationIds.has(b.id) || b.mode === 'optional_lore';
+        const done = this.completedNarrationIds.has(b.id);
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        const modeLabel =
+          b.mode === 'cinematic_reading'
+            ? 'Filmisch fragment'
+            : b.mode === 'ride_voiceover'
+              ? 'Rit-vertelling'
+              : 'Achtergrond (Lore)';
+        card.innerHTML = `
+          <h3>${done ? '✓ ' : unlocked ? '🎙️ ' : '🔒 '}${b.title}</h3>
+          <div class="book-meta">${modeLabel} · ${b.paragraphs.length} alinea's</div>
+          <p style="font-size:0.78rem;line-height:1.4;margin-bottom:8px;opacity:${unlocked ? 1 : 0.6}">${unlocked ? `“${b.paragraphs[0].slice(0, 120)}…”` : 'Ontgrendel door verder te spelen in Winnetou I.'}</p>
+        `;
+        if (this.onPlayNarration) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-rdr small';
+          btn.style.cssText = 'padding:4px 10px;font-size:0.74rem;background:#8f2420;color:#fff;border:1px solid #d4a853;border-radius:3px;cursor:pointer;';
+          btn.textContent = done ? 'Herbeluister' : 'Speel af';
+          btn.addEventListener('click', () => {
+            this.onPlayNarration?.(b.id);
+            this.close();
+          });
+          card.appendChild(btn);
         }
         grid.appendChild(card);
       }
@@ -188,7 +247,8 @@ export class JournalUI {
             <strong>C</strong>: Hurken / Sluipen<br/>
             <strong>Tab</strong>: Wapenwiel (Berendoder, Henrystutzen, Zilverbuks, enz.)<br/>
             <strong>M</strong>: Interactieve Landkaart &amp; Grote Atlas (6 regio's &amp; snelreizen)<br/>
-            <strong>J</strong>: Kroniekboek (alle 12 boeken &amp; ${ALL_MISSIONS.length} missies)<br/>
+            <strong>J</strong>: Kroniekboek (6 Actes · ${ALL_MISSIONS.length} missies · Vertellingen)<br/>
+            <strong>→ / X</strong>: Volgende alinea / Vertelling overslaan<br/>
             <strong>K</strong>: Kampvuur aanleggen (eten braden, wapens reinigen, opslaan)<br/>
             <strong>1 / 2 / 3</strong>: Metgezel-commando (Volg / Sluip / Aanval)<br/>
             <strong>V</strong>: Camerastandpunt wisselen (3e persoon / dichtbij / 1e persoon)<br/>
