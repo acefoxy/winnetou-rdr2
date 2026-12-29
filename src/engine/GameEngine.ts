@@ -16,6 +16,7 @@ import { getTribesForRegion } from '../data/tribes';
 import { getViewpointsForRegion } from '../data/viewpoints';
 import { CombatSystem } from '../systems/CombatSystem';
 import { EagleScoutSystem } from '../systems/EagleScoutSystem';
+import { LassoSystem, resolveLassoWildlife } from '../systems/LassoSystem';
 import {
   createDefaultHonor,
   createDefaultInventory,
@@ -83,6 +84,8 @@ export class GameEngine {
   private survey: SurveySystem;
   private targetPractice: TargetPracticeSystem;
   private townNPCs: TownNPCSystem;
+  private lasso!: LassoSystem;
+  private lassoBanterCooldown = 0;
   private swimDuel = new SwimDuelSystem();
   private narrator!: NarratorSystem;
   private canonAlias = 'Charley (Greenhorn)';
@@ -151,6 +154,7 @@ export class GameEngine {
     this.survey = new SurveySystem(this.sceneManager.scene);
     this.targetPractice = new TargetPracticeSystem(this.sceneManager.scene);
     this.townNPCs = new TownNPCSystem(this.sceneManager.scene);
+    this.lasso = new LassoSystem(this.sceneManager.scene);
     this.narrator = new NarratorSystem(
       book01Narration.blocks as NarrationBlock[],
       new BrowserNarrationAudioAdapter(),
@@ -670,6 +674,9 @@ export class GameEngine {
 
     this.setMode('playing');
     this.ui.hud.showLocationBanner(`Winnetou I · ${m.title}`, this.canonAlias);
+    if (m.id === 'b1_m05_bizonjacht') {
+      this.ui.hud.showToast('💡 Tip: Sam zwaait zijn lasso! Kies Vanglasso ([Tab]) om bizons vast te zetten of de Berendoder.', 'gold');
+    }
     this.setupStage();
     this.saveToSlot(0, 'Auto-save');
   }
@@ -680,6 +687,7 @@ export class GameEngine {
     this.tracking.clearTracks();
     this.survey.clear();
     this.targetPractice.clear();
+    this.lasso.clear();
     this.swimDuel.stop();
     this.player.isSwimming = false;
 
@@ -1033,6 +1041,16 @@ export class GameEngine {
         if (res.ok) {
           this.audio.playParryClang();
           this.ui.hud.showToast(`🎯 Raak! Schietschijf ${res.hitCount}/${res.total}`, 'green');
+          if (this.companions.length > 0 && Math.random() < 0.7) {
+            const cheerer = this.companions[0].name.split('(')[0].trim();
+            const line =
+              this.companions[0].id === 'mr_henry'
+                ? 'Prachtig schot, mijn jongen!'
+                : this.companions[0].id === 'winnetou'
+                  ? 'Uff! Mijn broeder heeft het oog van de arend.'
+                  : 'Hihihi! Recht in de roos, als ik me niet vergis!';
+            this.ui.hud.showToast(`${cheerer}: “${line}”`, 'gold');
+          }
           if (res.completedAll) this.advanceMissionStage();
         }
         return;
@@ -1040,11 +1058,41 @@ export class GameEngine {
     }
 
     const target = this.findAimTarget(def.range);
+
+    // Interactive 3D Thrown Lasso for Player (enemies, bison & mustang taming!)
+    if (wId === 'lasso') {
+      const fromFn = () => this.player.position.clone().add(new THREE.Vector3(0, this.player.isMounted ? 2.25 : 1.75, 0));
+      if (target instanceof EnemyEntity) {
+        const res = this.combat.resolveShot('lasso', target, 'torso', 100, 1.0);
+        if (res.newStatus) target.applyStatus(res.newStatus);
+        if (res.honorDelta !== 0) this.applyHonor(res.honorDelta);
+        this.lasso.spawnRope(fromFn, () => new THREE.Vector3(target.position.x, target.position.y + 1.2, target.position.z), 3.4);
+        this.ui.hud.showToast(`🪢 ${res.message ?? `${target.name} gevangen met de lasso!`}`, 'green');
+      } else if (target instanceof WildlifeEntity) {
+        const outcome = resolveLassoWildlife(target.species);
+        target.applyLasso(outcome.duration);
+        this.lasso.spawnRope(fromFn, () => target.position.clone().add(new THREE.Vector3(0, target.species === 'bison' ? 1.55 : 1.2, 0)), outcome.duration);
+        this.applyHonor(outcome.honorDelta);
+        this.ui.hud.showToast(outcome.message, 'green');
+        const stage = this.missions.getCurrentStage();
+        if (target.species === 'mustang' && stage?.type === 'hunt' && stage.wildlifeType === 'mustang') {
+          target.alive = false;
+          target.harvested = true;
+          this.missions.huntCounter++;
+        }
+      } else {
+        const throwTo = this.player.position.clone().addScaledVector(dir, 14);
+        throwTo.y = this.worldManager.getHeightAt(throwTo.x, throwTo.z) + 1.1;
+        this.lasso.spawnRope(fromFn, throwTo, 0.9);
+      }
+      return;
+    }
+
     if (target instanceof EnemyEntity) {
       const res = this.combat.resolveShot(
         wId,
         target,
-        wId === 'fists' ? 'head' : wId === 'lasso' ? 'torso' : 'torso',
+        wId === 'fists' ? 'head' : 'torso',
         this.inventory.weaponCleanliness[wId],
         this.difficulty.getPreset().playerDamageMult
       );
@@ -1525,7 +1573,9 @@ export class GameEngine {
         diff.deadEyeRegenMult
       );
 
-      // Update companions
+      // Update mission-aware companions (mounted, lassoing bison, tracking, surveying, cheering duels!)
+      this.lassoBanterCooldown = Math.max(0, this.lassoBanterCooldown - rawDt);
+      const curStageType = this.missions.getCurrentStage()?.type ?? 'travel';
       for (const c of this.companions) {
         c.update(
           dt,
@@ -1543,9 +1593,31 @@ export class GameEngine {
             );
             target.hp -= 16;
             if (target.hp <= 0) target.applyStatus('dead');
+          },
+          curStageType,
+          this.player.isMounted,
+          this.wildlife,
+          (fromComp, lassoTarget) => {
+            const fromFn = () => fromComp.position.clone().add(new THREE.Vector3(0, 2.2, 0));
+            if (lassoTarget instanceof WildlifeEntity) {
+              lassoTarget.applyLasso(3.5);
+              this.lasso.spawnRope(fromFn, () => lassoTarget.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 3.5);
+              if (this.lassoBanterCooldown <= 0) {
+                this.lassoBanterCooldown = 10;
+                this.ui.hud.showToast('Sam Hawkens: “Hihihi! Ik heb er een aan mijn lasso, als ik me niet vergis!”', 'gold');
+              }
+            } else {
+              lassoTarget.applyStatus('hogtied');
+              this.lasso.spawnRope(fromFn, () => new THREE.Vector3(lassoTarget.position.x, lassoTarget.position.y + 1.2, lassoTarget.position.z), 3.0);
+              if (this.lassoBanterCooldown <= 0) {
+                this.lassoBanterCooldown = 10;
+                this.ui.hud.showToast(`Sam Hawkens: “Die schurk ligt keurig vastgebonden, hihihi!”`, 'gold');
+              }
+            }
           }
         );
       }
+      this.lasso.update(rawDt);
 
       // Update enemies
       let nearestEnemyDist = 999;

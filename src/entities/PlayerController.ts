@@ -132,7 +132,8 @@ export class PlayerController {
       this.heading = this.isAiming ? Math.atan2(camForwardXZ.x, camForwardXZ.z) : horse.heading;
       this.speed = horse.speed;
       this.group.rotation.y = this.heading;
-      animateCharacter(this.rig, dt, this.speed, true, false, this.isAiming);
+      const actionMode = this.equippedWeapon === 'lasso' && !this.isSwimming ? 'lasso_spin' : 'default';
+      animateCharacter(this.rig, dt, this.speed, true, false, this.isAiming, false, actionMode);
       return;
     }
 
@@ -184,6 +185,7 @@ export class PlayerController {
     }
 
     this.group.rotation.y = this.heading;
-    animateCharacter(this.rig, dt, this.speed, false, this.isCrouching, this.isAiming, this.isSwimming);
+    const actionMode = this.equippedWeapon === 'lasso' && !this.isSwimming ? 'lasso_spin' : 'default';
+    animateCharacter(this.rig, dt, this.speed, false, this.isCrouching, this.isAiming, this.isSwimming, actionMode);
   }
 }

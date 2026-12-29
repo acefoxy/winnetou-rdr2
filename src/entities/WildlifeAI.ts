@@ -20,6 +20,7 @@ export class WildlifeEntity {
   public alive = true;
   public harvested = false;
   public stampeding = false;
+  public lassoedTimer = 0;
   public readonly group = new THREE.Group();
   public readonly position = this.group.position;
 
@@ -188,10 +189,16 @@ export class WildlifeEntity {
   }
 
   triggerStampede(dirX: number, dirZ: number): void {
-    if (!this.alive) return;
+    if (!this.alive || this.lassoedTimer > 0) return;
     this.stampeding = true;
     const len = Math.max(0.01, Math.hypot(dirX, dirZ));
     this.stampedeDir.set(dirX / len, dirZ / len);
+  }
+
+  applyLasso(duration = 3.5): void {
+    if (!this.alive) return;
+    this.lassoedTimer = Math.max(this.lassoedTimer, duration);
+    this.stampeding = false;
   }
 
   takeDamage(amount: number, weakSpot = false): boolean {
@@ -223,6 +230,15 @@ export class WildlifeEntity {
     const dz = playerPos.z - this.position.z;
     const dist = Math.hypot(dx, dz);
     let moveSpeed = 0;
+
+    if (this.lassoedTimer > 0) {
+      this.lassoedTimer = Math.max(0, this.lassoedTimer - dt);
+      this.bodyGroup.rotation.y = Math.sin(this.animTime * 11) * 0.14;
+      if (this.headPivot) this.headPivot.rotation.x = -0.15 + Math.sin(this.animTime * 8) * 0.12;
+      if (this.tailPivot) this.tailPivot.rotation.z = Math.sin(this.animTime * 9) * 0.45;
+      return;
+    }
+    this.bodyGroup.rotation.y = 0;
 
     if (this.species === 'grizzly' || this.species === 'wolf') {
       if (dist < 26) {

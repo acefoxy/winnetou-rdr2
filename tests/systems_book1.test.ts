@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { buildBisonTorsoGeometry } from '../src/entities/BisonMeshBuilder';
+import { getCompanionStageBehavior } from '../src/entities/CompanionAI';
 import { TownNPCSystem } from '../src/entities/TownNPCSystem';
+import { WildlifeEntity } from '../src/entities/WildlifeAI';
+import { resolveLassoWildlife } from '../src/systems/LassoSystem';
 import { NarratorSystem, type NarrationAudioAdapter } from '../src/systems/NarratorSystem';
 import { SwimDuelSystem } from '../src/systems/SwimDuelSystem';
 import { TargetPracticeSystem } from '../src/systems/TargetPracticeSystem';
@@ -213,5 +216,44 @@ describe('Book 1 Core Systems (SwimDuel, TargetPractice, Narrator)', () => {
       const inside = n.x > house[0].minX && n.x < house[0].maxX && n.z > house[0].minZ && n.z < house[0].maxZ;
       expect(inside).toBe(false);
     }
+  });
+
+  it('plans mission-aware companion actions & lasso outcomes across Book 1 stages', () => {
+    // Sam Hawkens rides Mary & spins/throws lasso during hunts!
+    const samHunt = getCompanionStageBehavior('sam_hawkens', 'hunt', false);
+    expect(samHunt.actionMode).toBe('lasso_spin');
+    expect(samHunt.weapon).toBe('lasso');
+    expect(samHunt.shouldMount).toBe(true);
+    expect(samHunt.canLassoWildlife).toBe(true);
+
+    // Other stages: mounted chase, survey, cheer ringside during duels, track, sneak
+    expect(getCompanionStageBehavior('winnetou', 'mounted_chase', false).shouldMount).toBe(true);
+    expect(getCompanionStageBehavior('dick_stone', 'survey', false).actionMode).toBe('survey');
+    const duelWatch = getCompanionStageBehavior('winnetou', 'swim_duel', false);
+    expect(duelWatch.actionMode).toBe('cheer');
+    expect(duelWatch.ringsideWatch).toBe(true);
+    expect(duelWatch.canShootEnemies).toBe(false);
+    expect(getCompanionStageBehavior('will_parker', 'track', false).actionMode).toBe('track');
+    expect(getCompanionStageBehavior('winnetou', 'stealth_eavesdrop', false).actionMode).toBe('sneak');
+
+    // Lasso outcomes + stops bison stampede
+    const must = resolveLassoWildlife('mustang');
+    expect(must.type).toBe('tame_mustang');
+    expect(must.honorDelta).toBe(10);
+
+    const bis = resolveLassoWildlife('bison');
+    expect(bis.type).toBe('rope_bison');
+    // Test WildlifeEntity.applyLasso & triggerStampede in pure Node without DOM canvas
+    const mockBison = {
+      alive: true,
+      stampeding: false,
+      lassoedTimer: 0,
+      stampedeDir: new THREE.Vector2(1, 0),
+    } as unknown as WildlifeEntity;
+    WildlifeEntity.prototype.triggerStampede.call(mockBison, 1, 0);
+    expect(mockBison.stampeding).toBe(true);
+    WildlifeEntity.prototype.applyLasso.call(mockBison, bis.duration);
+    expect(mockBison.stampeding).toBe(false);
+    expect(mockBison.lassoedTimer).toBe(bis.duration);
   });
 });

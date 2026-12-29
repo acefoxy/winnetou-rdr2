@@ -35,6 +35,8 @@ function applySkinSSS(mat: THREE.MeshStandardMaterial, tintHex = 0xd96848, stren
   mat.customProgramCacheKey = () => `rdr2_skin_sss_${tintHex}`;
 }
 
+export type CharacterActionMode = 'default' | 'lasso_spin' | 'survey' | 'cheer' | 'track' | 'sneak';
+
 export interface RiggedCharacter {
   group: THREE.Group;
   body: THREE.Group;
@@ -256,11 +258,16 @@ function buildWeaponGeometry(weaponId: WeaponId): THREE.Group {
     return g;
   }
   if (weaponId === 'lasso') {
-    const coil = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.022, 8, 22),
-      new THREE.MeshStandardMaterial({ color: 0xc9ad76, roughness: 0.88 })
-    );
-    g.add(coil);
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd4b472, roughness: 0.86 });
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.024, 8, 24), ropeMat);
+    coil.rotation.x = Math.PI * 0.5;
+    coil.position.set(0, 0.06, 0.36);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 6), ropeMat);
+    stem.rotation.x = Math.PI * 0.5;
+    stem.position.set(0, 0.04, 0.14);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.042, 7, 7), ropeMat);
+    knot.position.set(0, 0.06, 0.02);
+    g.add(coil, stem, knot);
     return g;
   }
   if (weaponId === 'bow') {
@@ -769,12 +776,14 @@ export function animateCharacter(
   isMounted: boolean,
   isCrouching: boolean,
   isAiming: boolean,
-  isSwimming = false
+  isSwimming = false,
+  actionMode: CharacterActionMode = 'default'
 ): void {
   const t = performance.now() * 0.001;
   void elapsedOrDt;
 
   rig.contactShadow.visible = !isMounted && !isSwimming;
+  rig.weaponMesh.rotation.set(0, 0, 0);
 
   if (isSwimming) {
     // Prone swimming stroke (used in the epic Intschu-tschuna river crossing ordeal!)
@@ -847,7 +856,39 @@ export function animateCharacter(
     rig.body.position.y = (isCrouching ? -0.3 : 0) + Math.sin(t * 2.2) * 0.008;
   }
 
-  if (isAiming) {
+  if (actionMode === 'lasso_spin') {
+    // Classic cowboy overhead spinning lasso loop!
+    rig.rightArm.rotation.set(-2.35, 0, -0.35);
+    rig.rightElbow.rotation.set(-0.32, 0, Math.sin(t * 10) * 0.18);
+    rig.weaponMesh.position.set(0, 0.18, 0.08);
+    rig.weaponMesh.rotation.set(0.42, t * 14, 0);
+    rig.leftArm.rotation.set(isMounted ? -0.62 : -0.25, 0.15, 0.22);
+    rig.leftElbow.rotation.x = -0.45;
+  } else if (actionMode === 'survey') {
+    rig.rightArm.rotation.set(-1.35, 0.1, -0.05);
+    rig.rightElbow.rotation.x = -0.65;
+    rig.leftArm.rotation.set(-1.1, 0.22, 0.1);
+    rig.leftElbow.rotation.x = -0.55;
+  } else if (actionMode === 'cheer') {
+    rig.rightArm.rotation.set(-2.25 + Math.sin(t * 7.5) * 0.35, 0, -0.28);
+    rig.rightElbow.rotation.x = -0.35;
+    rig.leftArm.rotation.set(-0.35 + Math.sin(t * 5.2) * 0.18, 0, 0.2);
+  } else if (actionMode === 'track') {
+    rig.body.rotation.x = 0.42;
+    rig.body.position.y = -0.36;
+    rig.leftKnee.rotation.x = 0.65;
+    rig.rightKnee.rotation.x = 0.65;
+    rig.leftLeg.rotation.x = -0.35;
+    rig.rightLeg.rotation.x = -0.35;
+    rig.rightArm.rotation.set(-0.85, 0, 0);
+  } else if (actionMode === 'sneak') {
+    rig.body.rotation.x = 0.28;
+    rig.body.position.y = -0.32;
+    rig.leftKnee.rotation.x = 0.55;
+    rig.rightKnee.rotation.x = 0.55;
+    rig.leftLeg.rotation.x = -0.3;
+    rig.rightLeg.rotation.x = -0.3;
+  } else if (isAiming) {
     rig.rightArm.rotation.set(-Math.PI * 0.44, 0, -0.05);
     rig.rightElbow.rotation.x = -0.14;
     rig.leftArm.rotation.set(-Math.PI * 0.34, 0.18, 0.12);
