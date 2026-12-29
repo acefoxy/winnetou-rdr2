@@ -5,8 +5,6 @@ export class AudioEngine {
   private masterGain: GainNode | null = null;
   private duckGain: GainNode | null = null;
   private muted = false;
-  private musicTimer = 0;
-  private musicStep = 0;
   private hoofTimer = 0;
   private mood: 'explore' | 'combat' | 'christmas' | 'ave_maria' = 'explore';
 
@@ -192,30 +190,8 @@ export class AudioEngine {
       }
     }
 
-    // Gentle procedural Western soundtrack
-    this.musicTimer -= dt;
-    if (this.musicTimer <= 0) {
-      if (this.mood === 'explore') {
-        const notes = [146.8, 174.6, 220, 196, 174.6, 164.8, 146.8, 110];
-        this.playTone(notes[this.musicStep % notes.length], notes[this.musicStep % notes.length], 1.8, 'triangle', 0.06);
-        this.musicTimer = 2.1;
-      } else if (this.mood === 'combat') {
-        const bass = [110, 110, 130.8, 98, 110, 146.8, 123.5, 98];
-        this.playTone(bass[this.musicStep % bass.length], bass[this.musicStep % bass.length] * 0.96, 0.42, 'sawtooth', 0.065);
-        this.musicTimer = 0.55;
-      } else if (this.mood === 'christmas') {
-        // Gentle Silent Night inspired phrase
-        const carol = [392, 440, 392, 329.6, 392, 440, 392, 329.6, 587.3, 587.3, 493.9];
-        this.playTone(carol[this.musicStep % carol.length], carol[this.musicStep % carol.length], 1.4, 'sine', 0.075);
-        this.musicTimer = 1.45;
-      } else {
-        // Poignant Ave Maria inspired slow chord motif
-        const aria = [261.6, 293.7, 329.6, 392, 349.2, 329.6, 293.7, 261.6];
-        this.playTone(aria[this.musicStep % aria.length], aria[this.musicStep % aria.length], 2.4, 'sine', 0.08);
-        this.musicTimer = 2.5;
-      }
-      this.musicStep++;
-    }
+    // Background synth music removed per user request — keep only subtle hoofbeats & SFX!
+    void this.mood;
   }
 
   private playTone(

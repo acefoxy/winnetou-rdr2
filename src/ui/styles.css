@@ -933,7 +933,8 @@ body,
   border: 1px solid rgba(212, 168, 83, 0.25);
   padding: 4px 12px;
   border-radius: 14px;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   transition: opacity 0.35s ease;
 }

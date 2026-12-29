@@ -13,6 +13,7 @@ export class HUD {
   private topLeftBar: HTMLElement;
   private qualityBadge: HTMLElement;
   private diffBadge: HTMLElement;
+  private muteBtn: HTMLElement;
   private stealthBadge: HTMLElement;
   private acPrompt: HTMLElement;
   private promptsBar: HTMLElement;
@@ -33,7 +34,8 @@ export class HUD {
   constructor(
     onOpenWorldMap: () => void,
     onCycleQuality?: () => void,
-    onCycleDifficulty?: () => void
+    onCycleDifficulty?: () => void,
+    onToggleMute?: () => void
   ) {
     this.element = document.createElement('div');
     this.element.className = 'hud-layer';
@@ -54,7 +56,14 @@ export class HUD {
     this.diffBadge.title = 'Klik om moeilijkheidsgraad te wisselen (Verhaal / Westman / Zwaar / Legende)';
     this.diffBadge.addEventListener('click', () => onCycleDifficulty?.());
 
-    this.topLeftBar.append(this.qualityBadge, this.diffBadge);
+    this.muteBtn = document.createElement('button');
+    this.muteBtn.id = 'hud-mute-btn';
+    this.muteBtn.className = 'hud-quality-badge';
+    this.muteBtn.title = 'Klik of druk [O] om geluidseffecten aan/uit te zetten';
+    this.muteBtn.textContent = '🔊';
+    this.muteBtn.addEventListener('click', () => onToggleMute?.());
+
+    this.topLeftBar.append(this.qualityBadge, this.diffBadge, this.muteBtn);
 
     this.stealthBadge = document.createElement('div');
     this.stealthBadge.style.cssText =
@@ -105,7 +114,9 @@ export class HUD {
 
     this.hintChip = document.createElement('div');
     this.hintChip.className = 'hud-hint-chip';
-    this.hintChip.innerHTML = `<kbd>F1</kbd> Besturing · <kbd>N</kbd> Cinema · <kbd>L</kbd> Sfeer`;
+    this.hintChip.title = 'Klik of druk [I] voor besturingsoverzicht';
+    this.hintChip.innerHTML = `<kbd>I</kbd> Besturing · <kbd>N</kbd> Cinema · <kbd>L</kbd> Sfeer · <kbd>O</kbd> Geluid`;
+    this.hintChip.addEventListener('click', () => this.toggleControlsHint());
 
     this.letterboxTop = document.createElement('div');
     this.letterboxTop.className = 'cinema-bar cinema-top';
@@ -143,6 +154,10 @@ export class HUD {
   toggleControlsHint(): void {
     this.controlsVisible = !this.controlsVisible;
     this.promptsBar.classList.toggle('hud-prompts-hidden', !this.controlsVisible);
+  }
+
+  setMuted(muted: boolean): void {
+    this.muteBtn.textContent = muted ? '🔇' : '🔊';
   }
 
   setCinematicMode(active: boolean): void {

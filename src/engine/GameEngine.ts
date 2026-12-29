@@ -86,6 +86,7 @@ export class GameEngine {
   private canonAlias = 'Charley (Greenhorn)';
   private canonItems = new Set<string>();
   private activeQuestShopPurchase: (() => void) | null = null;
+  private pendingMissionTimeout: ReturnType<typeof setTimeout> | null = null;
   private waterSplashes: { sprite: THREE.Sprite; life: number; vx: number; vy: number; vz: number }[] = [];
   private eagleMesh: THREE.Group;
   private eagleWings: THREE.Object3D[] = [];
@@ -252,6 +253,7 @@ export class GameEngine {
       onCycleQuality: () => this.cycleQuality(),
       onSetDifficulty: (lvl) => this.setDifficulty(lvl),
       onCycleDifficulty: () => this.cycleDifficulty(),
+      onToggleMute: () => this.toggleMute(),
       worldMap: {
         onClose: () => this.setMode('playing'),
         onFastTravel: (lm) => this.fastTravelTo(lm),
@@ -335,6 +337,12 @@ export class GameEngine {
     this.initAsync();
   }
 
+  private toggleMute(): void {
+    const muted = this.audio.toggleMute();
+    this.ui.hud.setMuted(muted);
+    this.ui.hud.showToast(muted ? '🔇 Geluidseffecten uit' : '🔊 Geluidseffecten aan', 'gold');
+  }
+
   private setDifficulty(level: DifficultyLevel): void {
     const preset = this.difficulty.setLevel(level);
     this.ui.setDifficultyUI(level);
@@ -401,14 +409,6 @@ export class GameEngine {
     await AssetLibrary.instance.preloadCore(this.sceneManager.renderer, 'prairie', (pct, label) => {
       this.ui.setLoadingProgress(pct, label);
     });
-
-    // Safe narration manifest load — stays empty {} until edge-tts MP3s are generated (0 console 404s!)
-    fetch('./assets/audio/narration/manifest.json')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((m: NarrationManifest | null) => {
-        if (m && m.entries) this.narrator.setManifest(m);
-      })
-      .catch(() => {});
 
     this.applyRegionEnvironment('prairie');
     this.worldManager.loadRegion('prairie', this.quality.getPreset());
@@ -526,6 +526,10 @@ export class GameEngine {
   }
 
   private startMission(missionId: string): void {
+    if (this.pendingMissionTimeout) {
+      clearTimeout(this.pendingMissionTimeout);
+      this.pendingMissionTimeout = null;
+    }
     const m = this.missions.startMission(missionId);
     if (!m) return;
     this.applyMissionSetup(m);
@@ -793,9 +797,12 @@ export class GameEngine {
     this.ui.hud.showToast(`Missie voltooid! +$${moneyReward}`, 'green');
 
     if (res.nextMission) {
-      setTimeout(() => {
+      const nextId = res.nextMission.id;
+      if (this.pendingMissionTimeout) clearTimeout(this.pendingMissionTimeout);
+      this.pendingMissionTimeout = setTimeout(() => {
+        this.pendingMissionTimeout = null;
         if (this.mode !== 'title') {
-          this.applyMissionSetup(res.nextMission!);
+          this.startMission(nextId);
         }
       }, 1500);
     } else {
@@ -1194,9 +1201,12 @@ export class GameEngine {
           this.ui.hud.showToast(`Fluit eerst met [H] om ${this.horse.name} te roepen`, 'gold');
         }
       }
-      // RDR2 Minimal HUD toggle [F1] & Cinematic 2.39:1 Letterbox Camera [N]
-      if (this.input.consumeJustPressed('F1')) {
+      // RDR2 Minimal HUD toggle [I / ?] (F1 is hijacked by Brave!), Mute [O] & Cinematic [N]
+      if (this.input.consumeJustPressed('KeyI') || this.input.consumeJustPressed('Slash')) {
         this.ui.hud.toggleControlsHint();
+      }
+      if (this.input.consumeJustPressed('KeyO')) {
+        this.toggleMute();
       }
       if (this.input.consumeJustPressed('KeyN')) {
         this.cameraCtrl.cinematicMode = !this.cameraCtrl.cinematicMode;

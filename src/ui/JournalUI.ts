@@ -150,7 +150,7 @@ export class JournalUI {
       const intro = document.createElement('p');
       intro.style.marginBottom = '12px';
       const unlockedCount = this.narratorBlocks.filter((b) => this.unlockedNarrationIds.has(b.id)).length;
-      intro.innerHTML = `<strong>🎙️ Vertellingen (Luisterboek) — ${unlockedCount} / ${this.narratorBlocks.length} ontgrendeld</strong> — Herbeluister fragmenten in klassieke Prisma-pocketstijl. Gebruik <strong>[→]</strong> voor volgende alinea of <strong>[X]</strong> om over te slaan.`;
+      intro.innerHTML = `<strong>📖 Vertellingen (Tekstfragmenten) — ${unlockedCount} / ${this.narratorBlocks.length} ontgrendeld</strong> — Lees fragmenten in klassieke Prisma-pocketstijl terug op het scherm. Gebruik <strong>[→]</strong> voor volgende alinea of <strong>[X]</strong> om over te slaan.`;
       this.content.appendChild(intro);
 
       const grid = document.createElement('div');
@@ -175,7 +175,7 @@ export class JournalUI {
           const btn = document.createElement('button');
           btn.className = 'btn-rdr small';
           btn.style.cssText = 'padding:4px 10px;font-size:0.74rem;background:#8f2420;color:#fff;border:1px solid #d4a853;border-radius:3px;cursor:pointer;';
-          btn.textContent = done ? 'Herbeluister' : 'Speel af';
+          btn.textContent = done ? 'Herlees' : 'Lees';
           btn.addEventListener('click', () => {
             this.onPlayNarration?.(b.id);
             this.close();
@@ -243,7 +243,9 @@ export class JournalUI {
             <strong>R</strong>: Scherpschutterblik (Dead Eye — slow motion + salvo)<br/>
             <strong>G</strong>: Spoorzoekersblik (Eagle Eye — oplichtende sporen)<br/>
             <strong>H</strong>: Fluiten om Hatatitla te roepen<br/>
-            <strong>E</strong>: Op-/afstijgen paard, interactie, huid villen<br/>
+            <strong>I / ?</strong>: Besturingsoverzicht tonen/verbergen (i.p.v. F1)<br/>
+            <strong>O</strong>: Geluidseffecten aan/uit<br/>
+            <strong>F / E</strong>: Interactie, Handelspost-winkel, op-/afstijgen, huid villen<br/>
             <strong>C</strong>: Hurken / Sluipen<br/>
             <strong>Tab</strong>: Wapenwiel (Berendoder, Henrystutzen, Zilverbuks, enz.)<br/>
             <strong>M</strong>: Interactieve Landkaart &amp; Grote Atlas (6 regio's &amp; snelreizen)<br/>

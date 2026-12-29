@@ -31,6 +31,7 @@ export interface UIManagerCallbacks {
   onCycleQuality: () => void;
   onSetDifficulty: (level: DifficultyLevel) => void;
   onCycleDifficulty: () => void;
+  onToggleMute: () => void;
   worldMap: WorldMapCallbacks;
   camp: CampCallbacks;
 }
@@ -57,7 +58,7 @@ export class UIManager {
     initialQuality: QualityLevel = 'high',
     initialDifficulty: DifficultyLevel = 'normal'
   ) {
-    this.hud = new HUD(callbacks.onOpenWorldMap, callbacks.onCycleQuality, callbacks.onCycleDifficulty);
+    this.hud = new HUD(callbacks.onOpenWorldMap, callbacks.onCycleQuality, callbacks.onCycleDifficulty, callbacks.onToggleMute);
     this.worldMap = new WorldMapUI(callbacks.worldMap);
     this.weaponWheel = new WeaponWheelUI(callbacks.onSelectWeapon, callbacks.onCloseWeaponWheel);
     this.dialogue = new DialogueUI(callbacks.onDialogueChoice, callbacks.onDialogueComplete);

@@ -141,6 +141,13 @@ describe('Winnetou I (Prisma Pockets) — 6 Actes · 24 Missies · 153 Minimissi
     expect(last.missionCompleted).toBe(true);
     expect(last.nextMission?.id).toBe('b1_m02_proef_henry');
     expect(dir.completedMissionIds.has('b1_m01_huisleraar')).toBe(true);
+
+    // Regression: transitioning via startMission resets stageIndex to 0 for M02!
+    const startedM2 = dir.startMission(last.nextMission!.id);
+    expect(startedM2?.id).toBe('b1_m02_proef_henry');
+    expect(dir.stageIndex).toBe(0);
+    expect(dir.getCurrentStage()?.id).toBe('b1_m02_proef_henry_s1');
+    expect(dir.getCurrentStage()?.title).toContain('Berendoder');
   });
 
   it('places M01 Handelspost shopBundle & M02 start outside building walls', () => {
