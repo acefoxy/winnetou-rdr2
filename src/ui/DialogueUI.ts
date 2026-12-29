@@ -1,3 +1,4 @@
+import { gameLogger } from '../engine/GameLogger';
 import type { DialogueChoice, DialogueLine } from '../types';
 
 export class DialogueUI {
@@ -21,6 +22,10 @@ export class DialogueUI {
     this.index = 0;
     this.showingChoiceResponse = null;
     this.element.style.display = 'block';
+    gameLogger.info('DIALOGUE', 'Dialogue started', {
+      lineCount: lines.length,
+      firstSpeaker: lines[0]?.speaker ?? null,
+    });
     this.renderCurrent();
   }
 
@@ -29,6 +34,10 @@ export class DialogueUI {
     const cur = this.lines[this.index];
     const ch = cur?.choices?.[choiceIndex];
     if (!ch || !cur) return false;
+    gameLogger.info('DIALOGUE', 'Choice selected', {
+      choiceIndex,
+      label: ch.label,
+    });
     this.onChoice(ch);
     if (ch.response) {
       this.showingChoiceResponse = {
@@ -41,6 +50,7 @@ export class DialogueUI {
       this.index++;
       if (this.index >= this.lines.length) {
         this.close();
+        gameLogger.info('DIALOGUE', 'Dialogue completed');
         this.onComplete();
       } else {
         this.renderCurrent();
@@ -55,6 +65,7 @@ export class DialogueUI {
       this.index++;
       if (this.index >= this.lines.length) {
         this.close();
+        gameLogger.info('DIALOGUE', 'Dialogue completed');
         this.onComplete();
       } else {
         this.renderCurrent();
@@ -66,6 +77,7 @@ export class DialogueUI {
     this.index++;
     if (this.index >= this.lines.length) {
       this.close();
+      gameLogger.info('DIALOGUE', 'Dialogue completed');
       this.onComplete();
     } else {
       this.renderCurrent();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gameLogger } from '../engine/GameLogger';
 import type { CharacterAppearance, RegionId, SolidCollider } from '../types';
 import { resolveHorizontalCollision } from '../world/Collision';
 import { animateCharacter, buildCharacterMesh, type RiggedCharacter } from './CharacterMeshBuilder';
@@ -260,6 +261,7 @@ function buildSpecsForRegion(regionId: RegionId): NPCSpec[] {
  */
 export class TownNPCSystem {
   public npcs: TownNPCActor[] = [];
+  public visibleCount = 0;
   private group = new THREE.Group();
   private scene?: THREE.Scene;
   private chatterCooldown = 0;
@@ -280,6 +282,7 @@ export class TownNPCSystem {
     colliders: SolidCollider[] = [],
     buildMeshes = true
   ): number {
+    const t0 = performance.now();
     this.clear();
     const specs = buildSpecsForRegion(regionId);
 
@@ -318,6 +321,14 @@ export class TownNPCSystem {
       this.npcs.push(actor);
     });
 
+    this.visibleCount = 0;
+    const ms = Math.round((performance.now() - t0) * 100) / 100;
+    gameLogger.log(ms > 100 ? 'WARN' : 'INFO', 'SCENE', 'TownNPCSystem.populateRegion', {
+      regionId,
+      count: this.npcs.length,
+      buildMeshes,
+      ms,
+    });
     return this.npcs.length;
   }
 
@@ -346,6 +357,7 @@ export class TownNPCSystem {
     onAmbientChatter?: (speaker: string, line: string) => void
   ): void {
     this.chatterCooldown = Math.max(0, this.chatterCooldown - dt);
+    let visCount = 0;
 
     for (const npc of this.npcs) {
       const dxP = playerPos.x - npc.x;
@@ -353,7 +365,9 @@ export class TownNPCSystem {
       const distP = Math.hypot(dxP, dzP);
 
       if (npc.group) {
-        npc.group.visible = distP < 150;
+        const isVis = distP < 150;
+        npc.group.visible = isVis;
+        if (isVis) visCount++;
       }
       if (distP > 130 && npc.panicTimer <= 0) continue;
 
@@ -408,5 +422,6 @@ export class TownNPCSystem {
         }
       }
     }
+    this.visibleCount = visCount;
   }
 }

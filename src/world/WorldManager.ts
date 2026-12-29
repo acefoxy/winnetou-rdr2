@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { REGIONS } from '../data/regions';
+import { gameLogger } from '../engine/GameLogger';
 import type {
   ClimbableVolume,
   DynamicVehiclePos,
@@ -53,10 +54,22 @@ export class WorldManager {
     this.activeLandmarkId = null;
     this.regionGroup = new THREE.Group();
 
+    const t0 = performance.now();
+    const tTerrain = performance.now();
     const terrainRes = TerrainGenerator.buildRegionTerrain(regionId, quality);
+    const terrainMs = Math.round((performance.now() - tTerrain) * 100) / 100;
+
+    const tFoliage = performance.now();
     const foliageRes = FoliageSpawner.buildFoliage(regionId, quality);
+    const foliageMs = Math.round((performance.now() - tFoliage) * 100) / 100;
+
+    const tLandmarks = performance.now();
     const built = LandmarkBuilder.buildRegionLandmarks(regionId);
+    const landmarksMs = Math.round((performance.now() - tLandmarks) * 100) / 100;
+
+    const tHorizon = performance.now();
     this.horizon = new HorizonBackdrop(regionId);
+    const horizonMs = Math.round((performance.now() - tHorizon) * 100) / 100;
 
     this.wetnessUniform = terrainRes.wetnessUniform;
     this.waterUniforms = terrainRes.waterUniforms;
@@ -79,6 +92,20 @@ export class WorldManager {
 
     this.regionGroup.add(terrainRes.group, foliageRes.group, built.group, this.horizon.group, this.vultures);
     this.scene.add(this.regionGroup);
+
+    const totalMs = Math.round((performance.now() - t0) * 100) / 100;
+    gameLogger.log(totalMs > 250 ? 'WARN' : 'INFO', 'SCENE', 'WorldManager.loadRegion', {
+      regionId,
+      totalMs,
+      terrainMs,
+      foliageMs,
+      landmarksMs,
+      horizonMs,
+      colliders: this.colliders.length,
+      climbables: this.climbables.length,
+      campfires: this.campfires.length,
+      smokePlumes: this.smokePlumes.length,
+    });
   }
 
   private buildVultureGeometry(): THREE.BufferGeometry {

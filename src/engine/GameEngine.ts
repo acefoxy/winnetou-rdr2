@@ -61,6 +61,7 @@ import { AssetLibrary } from './AssetLibrary';
 import { AudioEngine } from './AudioEngine';
 import { CameraController } from './CameraController';
 import { DIFFICULTY_ORDER, DifficultyManager } from './DifficultyManager';
+import { gameLogger } from './GameLogger';
 import { InputManager } from './InputManager';
 import { PostFXManager } from './PostFXManager';
 import { QUALITY_ORDER, QualityManager } from './QualityManager';
@@ -148,6 +149,20 @@ export class GameEngine {
   private elapsed = 0;
   private fireCooldown = 0;
   private rafId = 0;
+  private disposed = false;
+
+  // Diagnostic profiling & heartbeat state
+  private hbTimer = 0;
+  private hbFrames = 0;
+  private hbSumMs = 0;
+  private hbMaxMs = 0;
+  private hbSlowFrames = 0;
+  private hbWorstPhase = 'none';
+  private hbWorstPhaseMs = 0;
+  private lastOverlayUpdateMs = 0;
+  private lastFrameMs = 0;
+  private maxFrameMsSession = 0;
+  private lastSlowestPhase = 'none';
 
   constructor(canvas: HTMLCanvasElement, postFxRoot: HTMLElement, uiRoot: HTMLElement) {
     this.sceneManager = new SceneManager(canvas);
@@ -302,6 +317,10 @@ export class GameEngine {
       onSetDifficulty: (lvl) => this.setDifficulty(lvl),
       onCycleDifficulty: () => this.cycleDifficulty(),
       onToggleMute: () => this.toggleMute(),
+      onToggleDebugLog: () => {
+        const opened = this.ui.debugLog.toggle();
+        gameLogger.info('INPUT', 'Debug overlay toggled', { open: opened });
+      },
       worldMap: {
         onClose: () => this.setMode('playing'),
         onFastTravel: (lm) => this.fastTravelTo(lm),
@@ -405,6 +424,7 @@ export class GameEngine {
   }
 
   private setQuality(level: QualityLevel): void {
+    gameLogger.info('MODE', 'Quality changed', { from: this.quality.getLevel(), to: level });
     const preset = this.quality.setLevel(level);
     this.sceneManager.applyQuality(preset);
     this.spectacles.setParticlesScale(preset.particlesScale);
@@ -455,7 +475,19 @@ export class GameEngine {
     }
   }
 
+  private getHeapMB(): number | null {
+    const mem = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory;
+    if (!mem || typeof mem.usedJSHeapSize !== 'number') return null;
+    return Math.round((mem.usedJSHeapSize / (1024 * 1024)) * 10) / 10;
+  }
+
   private async initAsync(): Promise<void> {
+    const tBoot = performance.now();
+    gameLogger.info('BOOT', 'GameEngine.initAsync started', {
+      quality: this.quality.getLevel(),
+      difficulty: this.difficulty.getLevel(),
+      mission: this.missions.currentMission.id,
+    });
     await AssetLibrary.instance.preloadCore(this.sceneManager.renderer, 'prairie', (pct, label) => {
       this.ui.setLoadingProgress(pct, label);
     });
@@ -495,6 +527,13 @@ export class GameEngine {
 
     this.isReady = true;
     this.ui.setMode('title');
+    gameLogger.info('BOOT', 'GameEngine.initAsync ready', {
+      ms: Math.round((performance.now() - tBoot) * 100) / 100,
+      heapMB: this.getHeapMB(),
+      townNPCs: this.townNPCs.npcs.length,
+      wildlife: this.wildlife.length,
+      companions: this.companions.length,
+    });
     this.rafId = requestAnimationFrame(this.loop);
   }
 
@@ -515,7 +554,14 @@ export class GameEngine {
   }
 
   private setMode(mode: GameMode): void {
+    const prev = this.mode;
     this.mode = mode;
+    if (prev !== mode) {
+      gameLogger.info('MODE', `Mode: ${prev} -> ${mode}`, {
+        mission: this.missions.currentMission.id,
+        stageIndex: this.missions.stageIndex,
+      });
+    }
     this.ui.setMode(mode);
     const lock = mode === 'playing';
     this.input.setAllowLock(lock);
@@ -586,6 +632,7 @@ export class GameEngine {
   }
 
   private startMission(missionId: string): void {
+    const t0 = performance.now();
     if (this.pendingMissionTimeout) {
       clearTimeout(this.pendingMissionTimeout);
       this.pendingMissionTimeout = null;
@@ -593,9 +640,20 @@ export class GameEngine {
     this.pendingNextMissionId = null;
     this.ui.hud.clearBanter();
     const m = this.missions.startMission(missionId);
-    if (!m) return;
+    if (!m) {
+      gameLogger.warn('MISSION', 'startMission: mission not found', { missionId });
+      return;
+    }
+    gameLogger.info('MISSION', `startMission: ${m.id}`, {
+      title: m.title,
+      region: m.region,
+      stages: m.stages.length,
+    });
     this.challenges.startMission();
     this.applyMissionSetup(m);
+    gameLogger.info('MISSION', `startMission complete: ${m.id}`, {
+      ms: Math.round((performance.now() - t0) * 100) / 100,
+    });
   }
 
   private applyCanonUnlocks(
@@ -673,6 +731,7 @@ export class GameEngine {
   }
 
   private applyMissionSetup(m: MissionDef): void {
+    const t0 = performance.now();
     if (this.worldManager.currentRegionId !== m.region) {
       this.applyRegionEnvironment(m.region);
       this.worldManager.loadRegion(m.region, this.quality.getPreset());
@@ -725,9 +784,17 @@ export class GameEngine {
     }
     this.setupStage();
     this.saveToSlot(0, 'Auto-save');
+    gameLogger.info('MISSION', `applyMissionSetup: ${m.id}`, {
+      ms: Math.round((performance.now() - t0) * 100) / 100,
+      region: m.region,
+      companions: m.companions,
+      horseTier: canon.horseTier,
+      equipped: canon.defaultEquipped,
+    });
   }
 
   private setupStage(): void {
+    const tSetup = performance.now();
     const stage = this.missions.getCurrentStage();
     this.clearEnemies();
     this.tracking.clearTracks();
@@ -881,6 +948,22 @@ export class GameEngine {
         this.actorGroup.add(w.group);
       }
     }
+
+    const distToTarget = Math.round(
+      Math.hypot(this.player.position.x - tx, this.player.position.z - tz)
+    );
+    const ms = Math.round((performance.now() - tSetup) * 100) / 100;
+    gameLogger.log(ms > 80 ? 'WARN' : 'INFO', 'STAGE', `setupStage: ${stage.id}`, {
+      missionId: this.missions.currentMission.id,
+      stageIndex: this.missions.stageIndex,
+      type: stage.type,
+      title: stage.title,
+      target: `${Math.round(tx)},${Math.round(tz)}`,
+      dist: distToTarget,
+      enemyCount: this.enemies.length,
+      wildlifeCount: this.wildlife.length,
+      ms,
+    });
   }
 
   private advanceMissionStage(): void {
@@ -898,10 +981,21 @@ export class GameEngine {
     }
     const res = this.missions.advanceStage();
     if (!res.missionCompleted) {
+      gameLogger.info('STAGE', `Stage advanced`, {
+        missionId: this.missions.currentMission.id,
+        fromStage: finishedStage?.id ?? null,
+        toStage: res.stage?.id ?? null,
+        stageIndex: this.missions.stageIndex,
+        title: res.stage?.title ?? null,
+      });
       this.ui.hud.showToast(`Nieuw doel: ${res.stage?.title}`, 'gold');
       this.setupStage();
       return;
     }
+    gameLogger.info('MISSION', `Mission completed: ${this.missions.currentMission.id}`, {
+      fromStage: finishedStage?.id ?? null,
+      nextMission: res.nextMission?.id ?? null,
+    });
 
     // Grant mission rewards (scaled by gameplay difficulty!)
     const r = this.missions.currentMission.rewards;
@@ -1027,6 +1121,11 @@ export class GameEngine {
       syncedViewpoints: this.viewpoints.exportSynced(),
       ...this.tribes.exportState(),
       missionMedals: this.challenges.exportMedals(),
+    });
+    gameLogger.info('MISSION', `Saved to slot ${slotId}`, {
+      label,
+      missionId: this.missions.currentMission.id,
+      stageIndex: this.missions.stageIndex,
     });
     if (slotId > 0) this.ui.hud.showToast(`Opgeslagen in ${label}`, 'green');
   }
@@ -1300,30 +1399,47 @@ export class GameEngine {
   }
 
   private loop = (now: number): void => {
-    const unclampedDt = Math.max(0.0001, (now - this.lastFrameTime) / 1000);
-    const rawDt = Math.min(0.05, unclampedDt);
-    this.lastFrameTime = now;
-    this.fpsFrames++;
-    this.fpsTimer += unclampedDt;
-    if (this.fpsTimer >= 0.5) {
-      this.fps = Math.round(this.fpsFrames / this.fpsTimer);
-      this.fpsFrames = 0;
-      this.fpsTimer = 0;
-    }
-    this.counterSlowTimer = Math.max(0, this.counterSlowTimer - rawDt);
-    const timeScale =
-      this.mode === 'weapon_wheel'
-        ? 0.25
-        : this.combat.deadEyeActive
-          ? 0.22
-          : this.counterSlowTimer > 0
-            ? 0.28
-            : 1.0;
-    const dt = rawDt * timeScale;
-    this.elapsed += dt;
-    this.fireCooldown = Math.max(0, this.fireCooldown - rawDt);
+    if (this.disposed) return;
+    const tFrameStart = performance.now();
+    const phases: Record<string, number> = {};
+    let tPhase = tFrameStart;
+    const markPhase = (name: string): void => {
+      const tNow = performance.now();
+      phases[name] = Math.round((tNow - tPhase) * 100) / 100;
+      tPhase = tNow;
+    };
 
-    // Global modal hotkeys
+    try {
+      const unclampedDt = Math.max(0.0001, (now - this.lastFrameTime) / 1000);
+      const rawDt = Math.min(0.05, unclampedDt);
+      this.lastFrameTime = now;
+      this.fpsFrames++;
+      this.fpsTimer += unclampedDt;
+      if (this.fpsTimer >= 0.5) {
+        this.fps = Math.round(this.fpsFrames / this.fpsTimer);
+        this.fpsFrames = 0;
+        this.fpsTimer = 0;
+      }
+      this.counterSlowTimer = Math.max(0, this.counterSlowTimer - rawDt);
+      const timeScale =
+        this.mode === 'weapon_wheel'
+          ? 0.25
+          : this.combat.deadEyeActive
+            ? 0.22
+            : this.counterSlowTimer > 0
+              ? 0.28
+              : 1.0;
+      const dt = rawDt * timeScale;
+      this.elapsed += dt;
+      this.fireCooldown = Math.max(0, this.fireCooldown - rawDt);
+
+      // Diagnostic overlay hotkey (works even on title/modal screens)
+      if (this.input.consumeJustPressed('F9')) {
+        const opened = this.ui.debugLog.toggle();
+        gameLogger.info('INPUT', 'Debug overlay toggled via F9', { open: opened });
+      }
+
+      // Global modal hotkeys
     if (this.mode !== 'title') {
       if (this.input.consumeJustPressed('KeyM')) {
         if (this.mode === 'map') this.setMode('playing');
@@ -1426,17 +1542,20 @@ export class GameEngine {
       }
       if (this.input.consumeJustPressed('KeyE')) {
         const curStage = this.missions.getCurrentStage();
-        if (curStage?.type === 'interact' && !this.player.isMounted) {
-          const d = Math.hypot(
-            this.player.position.x - curStage.targetLocation.x,
-            this.player.position.z - curStage.targetLocation.z
-          );
-          if (d <= Math.max(curStage.radius, 14)) {
-            this.handleContextActionF();
-            return;
-          }
-        }
-        if (this.horse.tier === 'none') {
+        const distToInteract =
+          curStage?.type === 'interact' && !this.player.isMounted
+            ? Math.hypot(
+                this.player.position.x - curStage.targetLocation.x,
+                this.player.position.z - curStage.targetLocation.z
+              )
+            : Infinity;
+        if (curStage?.type === 'interact' && !this.player.isMounted && distToInteract <= Math.max(curStage.radius, 14)) {
+          gameLogger.info('INPUT', 'KeyE triggered interact stage', {
+            stageId: curStage.id,
+            dist: Math.round(distToInteract * 10) / 10,
+          });
+          this.handleContextActionF();
+        } else if (this.horse.tier === 'none') {
           this.ui.hud.showToast('Je hebt nog geen paard — laat je eerst uitrusten door Sam Hawkens in St. Louis!', 'gold');
         } else if (!this.player.toggleMount(this.horse)) {
           this.ui.hud.showToast(`Fluit eerst met [H] om ${this.horse.name} te roepen`, 'gold');
@@ -1760,6 +1879,7 @@ export class GameEngine {
       );
 
       // Update mission-aware companions (mounted, lassoing bison, tracking, surveying, cheering duels!)
+      markPhase('inputAndPlayer');
       this.lassoBanterCooldown = Math.max(0, this.lassoBanterCooldown - rawDt);
       const curStageType = this.missions.getCurrentStage()?.type ?? 'travel';
       for (const c of this.companions) {
@@ -1804,6 +1924,7 @@ export class GameEngine {
         );
       }
       this.lasso.update(rawDt);
+      markPhase('companions');
 
       // Update enemies
       let nearestEnemyDist = 999;
@@ -1831,6 +1952,7 @@ export class GameEngine {
       }
 
       // Update wildlife (passes crouch for realistic upwind stalking + stampede dust puffs!)
+      markPhase('enemies');
       for (const w of this.wildlife) {
         w.update(
           dt,
@@ -1915,6 +2037,7 @@ export class GameEngine {
         this.viewpoints.inHaycart
       );
       this.checkStageProgression();
+      markPhase('wildlife');
     }
 
     // Animate & clean up river duel water splash sprites
@@ -1979,6 +2102,7 @@ export class GameEngine {
         this.ui.hud.showToast('⚠️ Wachter gealarmeerd!', 'crimson');
       }
     }
+    markPhase('sceneAndSpectacles');
 
     // Animate living AC-style town NPCs (strolling, greetings, collision, gunshot panic!)
     this.townNPCs.update(
@@ -1992,9 +2116,10 @@ export class GameEngine {
         }
       }
     );
+    markPhase('townNPCs');
 
-    if (!this.isReady) return;
-    // World & Sky always animate (even on live 3D Title screen!)
+    if (this.isReady) {
+      // World & Sky always animate (even on live 3D Title screen!)
     const sunsetBand = this.skyWeather.update(
       rawDt,
       this.timeOfDay,
@@ -2128,6 +2253,7 @@ export class GameEngine {
     });
 
     this.audio.update(rawDt, this.horse.speed, this.player.isMounted);
+    markPhase('worldAndSky');
 
     if (this.mode !== 'title') {
       const stage = this.missions.getCurrentStage();
@@ -2207,10 +2333,159 @@ export class GameEngine {
         },
       });
     }
+    markPhase('hud');
 
     this.sceneManager.render();
-    this.input.endFrame();
-    this.rafId = requestAnimationFrame(this.loop);
+    markPhase('render');
+
+    // Compute total frame time & slowest phase
+    const totalMs = Math.round((performance.now() - tFrameStart) * 100) / 100;
+    let slowestPhase = 'none';
+    let slowestPhaseMs = 0;
+    for (const [k, v] of Object.entries(phases)) {
+      if (v > slowestPhaseMs) {
+        slowestPhaseMs = v;
+        slowestPhase = k;
+      }
+    }
+    this.lastFrameMs = totalMs;
+    this.lastSlowestPhase = slowestPhase;
+    if (totalMs > this.maxFrameMsSession) this.maxFrameMsSession = totalMs;
+
+    // Accumulate 5s heartbeat telemetry
+    this.hbTimer += rawDt;
+    this.hbFrames++;
+    this.hbSumMs += totalMs;
+    if (totalMs > this.hbMaxMs) this.hbMaxMs = totalMs;
+    if (totalMs > 80) this.hbSlowFrames++;
+    if (slowestPhaseMs > this.hbWorstPhaseMs) {
+      this.hbWorstPhaseMs = slowestPhaseMs;
+      this.hbWorstPhase = slowestPhase;
+    }
+
+    const curStage = this.missions.getCurrentStage();
+    const posStr = `${Math.round(this.player.position.x)},${Math.round(this.player.position.z)}`;
+    const distToTarget = curStage
+      ? Math.round(Math.hypot(this.player.position.x - curStage.targetLocation.x, this.player.position.z - curStage.targetLocation.z))
+      : null;
+
+    // Hitch / freeze detector
+    if (totalMs > 80) {
+      const renderDiag = this.sceneManager.getDiagnostics();
+      const payload = {
+        totalMs,
+        slowestPhase: `${slowestPhase} (${slowestPhaseMs}ms)`,
+        phases,
+        mode: this.mode,
+        mission: this.missions.currentMission.id,
+        stageIndex: this.missions.stageIndex,
+        stageTitle: curStage?.title ?? null,
+        pos: posStr,
+        distToTarget,
+        calls: renderDiag.calls,
+        triangles: renderDiag.triangles,
+        geometries: renderDiag.geometries,
+        textures: renderDiag.textures,
+        programs: renderDiag.programs,
+        heapMB: this.getHeapMB(),
+        townNPCs: `${this.townNPCs.visibleCount}/${this.townNPCs.npcs.length}`,
+        wildlife: this.wildlife.length,
+        enemies: this.enemies.length,
+        companions: this.companions.length,
+      };
+      if (totalMs > 400) {
+        gameLogger.error('PERF', 'Severe frame stall detected', payload);
+      } else {
+        gameLogger.logThrottled('slow_frame', 500, totalMs > 250 ? 'ERROR' : 'WARN', 'PERF', 'Slow frame detected', payload);
+      }
+    }
+
+    // 5-second heartbeat telemetry
+    if (this.hbTimer >= 5.0) {
+      const renderDiag = this.sceneManager.getDiagnostics();
+      const avgMs = Math.round((this.hbSumMs / Math.max(1, this.hbFrames)) * 100) / 100;
+      gameLogger.info('HEARTBEAT', 'Runtime telemetry', {
+        fps: this.fps,
+        avgMs,
+        maxMs: Math.round(this.hbMaxMs * 100) / 100,
+        slowFrames: this.hbSlowFrames,
+        worstPhase: `${this.hbWorstPhase} (${Math.round(this.hbWorstPhaseMs * 100) / 100}ms)`,
+        mode: this.mode,
+        mission: this.missions.currentMission.id,
+        stageIndex: this.missions.stageIndex,
+        stageTitle: curStage?.title ?? null,
+        pos: posStr,
+        distToTarget,
+        calls: renderDiag.calls,
+        triangles: renderDiag.triangles,
+        geometries: renderDiag.geometries,
+        textures: renderDiag.textures,
+        programs: renderDiag.programs,
+        heapMB: this.getHeapMB(),
+        townNPCsVisible: this.townNPCs.visibleCount,
+        townNPCsTotal: this.townNPCs.npcs.length,
+        wildlife: this.wildlife.length,
+        enemies: this.enemies.length,
+        companions: this.companions.length,
+        hoofDustPuffs: this.hoofDustPuffs.length,
+        waterSplashes: this.waterSplashes.length,
+        smokeEffects: this.smokeEffects.length,
+      });
+      this.hbTimer = 0;
+      this.hbFrames = 0;
+      this.hbSumMs = 0;
+      this.hbMaxMs = 0;
+      this.hbSlowFrames = 0;
+      this.hbWorstPhase = 'none';
+      this.hbWorstPhaseMs = 0;
+    }
+
+    // Refresh live overlay snapshot max 4x/sec
+    const nowPerf = performance.now();
+    if (nowPerf - this.lastOverlayUpdateMs >= 250) {
+      this.lastOverlayUpdateMs = nowPerf;
+      const renderDiag = this.sceneManager.getDiagnostics();
+      gameLogger.updatePerfSnapshot({
+        fps: this.fps,
+        lastFrameMs: this.lastFrameMs,
+        maxFrameMs: this.maxFrameMsSession,
+        slowestPhase: this.lastSlowestPhase,
+        phases,
+        calls: renderDiag.calls,
+        triangles: renderDiag.triangles,
+        geometries: renderDiag.geometries,
+        textures: renderDiag.textures,
+        programs: renderDiag.programs,
+        heapMB: this.getHeapMB(),
+        pos: posStr,
+        mode: this.mode,
+        mission: this.missions.currentMission.id,
+        stage: curStage ? `${this.missions.stageIndex}: ${curStage.title}` : 'done',
+        townNPCsVisible: this.townNPCs.visibleCount,
+        townNPCsTotal: this.townNPCs.npcs.length,
+        wildlife: this.wildlife.length,
+        enemies: this.enemies.length,
+        companions: this.companions.length,
+      });
+      if (this.ui.debugLog.isOpen()) {
+        this.ui.debugLog.refresh();
+      }
+    }
+    }
+    } catch (err) {
+      gameLogger.error('ERROR', 'Uncaught error in GameEngine.loop', {
+        error: err instanceof Error ? err.message : String(err),
+        stack: err instanceof Error ? err.stack : undefined,
+        mode: this.mode,
+        mission: this.missions.currentMission.id,
+        stageIndex: this.missions.stageIndex,
+      });
+    } finally {
+      this.input.endFrame();
+      if (!this.disposed) {
+        this.rafId = requestAnimationFrame(this.loop);
+      }
+    }
   };
 
   private checkStageProgression(): void {
@@ -2399,6 +2674,11 @@ export class GameEngine {
     const charge = Math.min(this.inventory.money, bundle.cost);
     this.inventory.money -= charge;
     this.activeQuestShopPurchase = null;
+    gameLogger.info('STAGE', 'Quest shop purchase completed', {
+      title: bundle.title,
+      charge,
+      remainingMoney: this.inventory.money,
+    });
     this.audio.playHonorChime(true);
     this.setMode('playing');
     this.ui.hud.showToast(
@@ -2409,6 +2689,14 @@ export class GameEngine {
   }
 
   private handleContextActionF(): void {
+    const curStageLog = this.missions.getCurrentStage();
+    gameLogger.info('INPUT', 'handleContextActionF', {
+      mode: this.mode,
+      mission: this.missions.currentMission.id,
+      stageId: curStageLog?.id ?? null,
+      stageType: curStageLog?.type ?? null,
+      pos: `${Math.round(this.player.position.x)},${Math.round(this.player.position.z)}`,
+    });
     // -1. Epic 6-phase River Duel actions
     if (this.swimDuel.active) {
       if (this.swimDuel.phase === 4) {
@@ -2644,6 +2932,7 @@ export class GameEngine {
   }
 
   dispose(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.rafId);
     this.input.dispose();
     this.sceneManager.dispose();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHARACTERS } from '../data/characters';
 import { AssetLibrary } from '../engine/AssetLibrary';
+import { gameLogger } from '../engine/GameLogger';
 import { animateCharacter, buildCharacterMesh, type RiggedCharacter } from '../entities/CharacterMeshBuilder';
 import type { CharacterAppearance, MissionStage, SceneActorSpec, ScenePropKind, ScenePropSpec } from '../types';
 
@@ -48,11 +49,42 @@ export class MissionSceneDirector {
     this.group.name = 'mission_scene_director';
   }
 
+  private disposeSubtree(root: THREE.Object3D, sharedGeos: Set<THREE.BufferGeometry>): void {
+    const seenMats = new Set<THREE.Material>();
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.geometry && !sharedGeos.has(mesh.geometry)) {
+        mesh.geometry.dispose();
+      }
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if (m && !seenMats.has(m)) {
+          seenMats.add(m);
+          // Never dispose shared textures (TextureFactory / AssetLibrary owns them)
+          m.dispose();
+        }
+      }
+    });
+  }
+
   clear(): void {
+    const sharedGeos = new Set<THREE.BufferGeometry>();
+    const horseGltf = AssetLibrary.instance.horseGltf;
+    if (horseGltf) {
+      horseGltf.scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh && mesh.geometry) {
+          sharedGeos.add(mesh.geometry);
+        }
+      });
+    }
     for (const a of this.actors) {
+      this.disposeSubtree(a.group, sharedGeos);
       this.group.remove(a.group);
     }
     for (const p of this.props) {
+      this.disposeSubtree(p.group, sharedGeos);
       this.group.remove(p.group);
     }
     this.actors = [];
@@ -60,6 +92,7 @@ export class MissionSceneDirector {
   }
 
   loadStageScene(stage: MissionStage | undefined, getHeightAt: (x: number, z: number) => number): void {
+    const t0 = performance.now();
     this.clear();
     this.getHeight = getHeightAt;
     if (!stage) return;
@@ -99,6 +132,16 @@ export class MissionSceneDirector {
         this.actors.push(active);
         this.group.add(active.group);
       }
+    }
+
+    const ms = Math.round((performance.now() - t0) * 100) / 100;
+    if (this.actors.length > 0 || this.props.length > 0 || ms > 20) {
+      gameLogger.log(ms > 50 ? 'WARN' : 'INFO', 'SCENE', 'MissionSceneDirector.loadStageScene', {
+        stageId: stage.id,
+        actorCount: this.actors.length,
+        propCount: this.props.length,
+        ms,
+      });
     }
   }
 

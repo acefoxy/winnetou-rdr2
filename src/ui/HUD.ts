@@ -14,6 +14,8 @@ export class HUD {
   private qualityBadge: HTMLElement;
   private diffBadge: HTMLElement;
   private muteBtn: HTMLElement;
+  private diagBtn: HTMLElement;
+  private htmlCache = new WeakMap<HTMLElement, string>();
   private stealthBadge: HTMLElement;
   private acPrompt: HTMLElement;
   private promptsBar: HTMLElement;
@@ -39,7 +41,8 @@ export class HUD {
     onOpenWorldMap: () => void,
     onCycleQuality?: () => void,
     onCycleDifficulty?: () => void,
-    onToggleMute?: () => void
+    onToggleMute?: () => void,
+    onToggleDebugLog?: () => void
   ) {
     this.element = document.createElement('div');
     this.element.className = 'hud-layer';
@@ -67,7 +70,14 @@ export class HUD {
     this.muteBtn.textContent = '🔊';
     this.muteBtn.addEventListener('click', () => onToggleMute?.());
 
-    this.topLeftBar.append(this.qualityBadge, this.diffBadge, this.muteBtn);
+    this.diagBtn = document.createElement('button');
+    this.diagBtn.id = 'hud-diag-btn';
+    this.diagBtn.className = 'hud-quality-badge';
+    this.diagBtn.title = 'Diagnostische log & performance [F9]';
+    this.diagBtn.textContent = '📋';
+    this.diagBtn.addEventListener('click', () => onToggleDebugLog?.());
+
+    this.topLeftBar.append(this.qualityBadge, this.diffBadge, this.muteBtn, this.diagBtn);
 
     this.stealthBadge = document.createElement('div');
     this.stealthBadge.style.cssText =
@@ -168,6 +178,12 @@ export class HUD {
       this.promptsBar,
       this.hintChip
     );
+  }
+
+  private setHtml(el: HTMLElement, html: string): void {
+    if (this.htmlCache.get(el) === html) return;
+    this.htmlCache.set(el, html);
+    el.innerHTML = html;
   }
 
   toggleControlsHint(): void {
@@ -277,7 +293,7 @@ export class HUD {
       const bx = Math.round(st.sightYawOffset * 180);
       const by = Math.round(st.sightPitchOffset * 140);
       this.surveyOverlay.style.display = 'flex';
-      this.surveyOverlay.innerHTML = `
+      this.setHtml(this.surveyOverlay, `
         <div class="transit-scope ${st.aligned ? 'aligned' : ''}">
           <div class="transit-cross-h"></div>
           <div class="transit-cross-v"></div>
@@ -291,7 +307,7 @@ export class HUD {
             ${st.aligned ? '✓ Uitgelijnd! Druk [Spatie] of klik om piketpaal te slaan' : 'Richt met muis of [WASD] op de jalonstok · [Esc/F] Sluiten'}
           </div>
         </div>
-      `;
+      `);
     } else {
       this.surveyOverlay.style.display = 'none';
     }
@@ -302,7 +318,7 @@ export class HUD {
       this.locationBanner.classList.remove('visible');
       this.toastStack.style.top = '166px';
       this.swimDuelOverlay.style.display = 'flex';
-      this.swimDuelOverlay.innerHTML = `
+      this.setHtml(this.swimDuelOverlay, `
         <div class="swim-duel-head">
           <span>🌊 <strong>${sd.phaseTitle}</strong></span>
           <span>${sd.carryingChief ? 'Opperhoofd vast' : `${sd.chiefDistance} m`}</span>
@@ -318,13 +334,13 @@ export class HUD {
           <span>${sd.progress}%</span>
         </div>
         <div class="swim-prompt ${flash}">${sd.prompt}</div>
-      `;
+      `);
     } else {
       this.swimDuelOverlay.style.display = 'none';
       this.toastStack.style.top = '';
     }
-    this.qualityBadge.innerHTML = `⚙️ <strong style="color:var(--gold)">${data.qualityLabel}</strong> · <span>${data.fps} FPS</span>`;
-    this.diffBadge.innerHTML = `⚔️ <strong style="color:var(--gold)">${data.difficultyLabel}</strong>`;
+    this.setHtml(this.qualityBadge, `⚙️ <strong style="color:var(--gold)">${data.qualityLabel}</strong> · <span>${data.fps} FPS</span>`);
+    this.setHtml(this.diffBadge, `⚔️ <strong style="color:var(--gold)">${data.difficultyLabel}</strong>`);
     if (data.stealthLabel) {
       this.stealthBadge.style.display = 'block';
       this.stealthBadge.textContent = data.stealthLabel;
@@ -344,7 +360,7 @@ export class HUD {
       const stateText = data.windStatus.safe
         ? 'Tegen de wind in — veilig!'
         : `Met de wind mee! (${Math.round(data.windStatus.spookProgress * 100)}%)`;
-      this.windCompass.innerHTML = `<span>${icon} <strong>${data.windStatus.windLabel}</strong></span><span class="wind-state">${stateText}</span>`;
+      this.setHtml(this.windCompass, `<span>${icon} <strong>${data.windStatus.windLabel}</strong></span><span class="wind-state">${stateText}</span>`);
     } else {
       this.windCompass.style.display = 'none';
     }
@@ -353,10 +369,10 @@ export class HUD {
       const pct = Math.max(0, Math.min(100, Math.round(data.missionAction.progress * 100)));
       const cls = data.missionAction.tone ?? 'gold';
       this.missionActionBar.style.display = 'flex';
-      this.missionActionBar.innerHTML = `
+      this.setHtml(this.missionActionBar, `
         <div class="mission-action-label">${data.missionAction.label} <span>${pct}%</span></div>
         <div class="mission-action-track"><div class="mission-action-fill ${cls}" style="width:${pct}%"></div></div>
-      `;
+      `);
     } else {
       this.missionActionBar.style.display = 'none';
     }
@@ -378,12 +394,12 @@ export class HUD {
     this.crosshair.classList.toggle('deadeye', data.deadEyeActive);
 
     // Cores above minimap
-    this.coresBar.innerHTML = `
+    this.setHtml(this.coresBar, `
       <div class="core-ring" title="Leven">❤️<span class="core-val">${Math.round(data.stats.health)}</span></div>
       <div class="core-ring" title="Stamina">⚡<span class="core-val">${Math.round(data.stats.stamina)}</span></div>
       <div class="core-ring" title="Scherpschutterblik">🎯<span class="core-val">${Math.round(data.stats.deadEye)}</span></div>
       <div class="core-ring" title="${data.horseName} Stamina (Band ${data.stats.horseBonding})">🐎<span class="core-val">${Math.round(data.stats.horseStamina)}</span></div>
-    `;
+    `);
 
     const hrs = Math.floor(data.timeOfDay) % 24;
     const mins = Math.floor((data.timeOfDay % 1) * 60);
@@ -399,7 +415,7 @@ export class HUD {
       : data.targetDistance !== undefined
         ? `<div style="margin-top:5px;font-size:0.75rem;color:var(--gold)">📍 ${Math.round(data.targetDistance)} m</div>`
         : '';
-    this.topRight.innerHTML = `
+    this.setHtml(this.topRight, `
       <div class="hud-card">
         <div class="book-tag">Winnetou I · Missie ${data.mission.missionNumber}/${ALL_MISSIONS.length} · ${displayAlias}</div>
         <div class="mission-title">${data.mission.title}</div>
@@ -413,7 +429,7 @@ export class HUD {
         <span>👥 ${cmdLabel}</span>
         ${data.isMounted ? `<span>🐎 ${data.horseName}</span>` : ''}
       </div>
-    `;
+    `);
 
     const w = WEAPONS[data.equippedWeapon];
     const ammoStr =
@@ -422,10 +438,10 @@ export class HUD {
         : w.nonLethal
           ? 'Niet-dodelijk'
           : '∞';
-    this.weaponBox.innerHTML = `
+    this.setHtml(this.weaponBox, `
       <div class="weapon-name">${w.icon} ${w.name}</div>
       <div class="weapon-ammo">${ammoStr}</div>
-    `;
+    `);
 
     this.minimap.render(data.minimap);
   }

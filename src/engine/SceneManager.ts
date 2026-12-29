@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LightingMood, QualityPreset } from '../types';
+import { gameLogger } from './GameLogger';
 import { getLightingMoodProfile, getTaaJitterOffset } from './RenderingConfig';
 
 const FULLSCREEN_VERT = /* glsl */ `
@@ -456,7 +457,56 @@ export class SceneManager {
     this.postQuad.frustumCulled = false;
     this.postScene.add(this.postQuad);
 
+    try {
+      const gl = this.renderer.getContext();
+      const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpuVendor = dbgExt ? gl.getParameter(dbgExt.UNMASKED_VENDOR_WEBGL) : null;
+      const gpuRenderer = dbgExt ? gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) : null;
+      gameLogger.info('RENDER', 'WebGL initialized', {
+        isWebGL2: this.renderer.capabilities.isWebGL2,
+        maxTextureSize: this.renderer.capabilities.maxTextureSize,
+        pixelRatio: this.renderer.getPixelRatio(),
+        width: w,
+        height: h,
+        gpuVendor,
+        gpuRenderer,
+      });
+    } catch (err) {
+      gameLogger.warn('RENDER', 'Could not read WebGL debug info', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
     window.addEventListener('resize', this.handleResize);
+  }
+
+  getDiagnostics(): {
+    calls: number;
+    triangles: number;
+    points: number;
+    lines: number;
+    geometries: number;
+    textures: number;
+    programs: number;
+    width: number;
+    height: number;
+    pixelRatio: number;
+    usePostFX: boolean;
+  } {
+    const info = this.renderer.info;
+    return {
+      calls: info.render.calls,
+      triangles: info.render.triangles,
+      points: info.render.points,
+      lines: info.render.lines,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      programs: info.programs?.length ?? 0,
+      width: this.sceneRT.width,
+      height: this.sceneRT.height,
+      pixelRatio: this.renderer.getPixelRatio(),
+      usePostFX: this.usePostFX,
+    };
   }
 
   applyQuality(preset: QualityPreset): void {
@@ -489,6 +539,14 @@ export class SceneManager {
     };
     this.resizeTargets();
     this.hasHistory = false;
+    gameLogger.info('RENDER', 'applyQuality', {
+      level: preset.level,
+      pixelRatio: pr,
+      shadowMapSize: preset.shadowMapSize,
+      postFX: preset.postProcessing,
+      rt: `${this.sceneRT.width}x${this.sceneRT.height}`,
+      drawDistance: preset.drawDistance,
+    });
   }
 
   setEnvironment(envMap?: THREE.Texture, background?: THREE.Texture): void {
@@ -503,6 +561,7 @@ export class SceneManager {
 
   updateReflectionProbe(pos: THREE.Vector3, hideObjects: THREE.Object3D[] = []): void {
     if (!this.qualityFlags.ssrAndProbe) return;
+    const t0 = performance.now();
     const savedVis = hideObjects.map((o) => o.visible);
     for (const o of hideObjects) o.visible = false;
     const savedPost = this.usePostFX;
@@ -512,6 +571,11 @@ export class SceneManager {
     this.usePostFX = savedPost;
     hideObjects.forEach((o, i) => {
       o.visible = savedVis[i];
+    });
+    const ms = Math.round((performance.now() - t0) * 100) / 100;
+    gameLogger.log(ms > 50 ? 'WARN' : 'INFO', 'RENDER', 'updateReflectionProbe', {
+      ms,
+      pos: `${Math.round(pos.x)},${Math.round(pos.z)}`,
     });
   }
 
@@ -599,6 +663,11 @@ export class SceneManager {
     this.renderer.setSize(w, h);
     this.resizeTargets();
     this.hasHistory = false;
+    gameLogger.info('RENDER', 'handleResize', {
+      viewport: `${w}x${h}`,
+      pixelRatio: pr,
+      rt: `${this.sceneRT.width}x${this.sceneRT.height}`,
+    });
   };
 
   render(): void {

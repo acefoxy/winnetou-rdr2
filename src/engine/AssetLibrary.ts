@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import type { LightingMood, RegionId } from '../types';
+import { gameLogger } from './GameLogger';
 
 export interface PBRTextureSet {
   map: THREE.Texture;
@@ -129,6 +130,7 @@ export class AssetLibrary {
     if (this.loadingPromises.has(key)) return this.loadingPromises.get(key);
 
     const prom = (async () => {
+      const t0 = performance.now();
       try {
         const loadT = async (url: string | null, isColor: boolean): Promise<THREE.Texture | undefined> => {
           if (!url) return undefined;
@@ -146,7 +148,14 @@ export class AssetLibrary {
           loadT(paths.rough, false),
         ]);
         if (map) this.pbrTextures.set(id, { map, normalMap, roughnessMap });
+        const ms = Math.round((performance.now() - t0) * 100) / 100;
+        if (ms > 120) {
+          gameLogger.warn('ASSET', `Slow texture set: ${id}`, { ms });
+        }
       } catch (err) {
+        gameLogger.warn('ASSET', `Texture set failed: ${id}`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
         console.warn(`Texture ${id} laden mislukt:`, err);
       }
     })();
@@ -160,8 +169,10 @@ export class AssetLibrary {
     if (this.loadingPromises.has(key)) return this.loadingPromises.get(key);
 
     const prom = (async () => {
+      const t0 = performance.now();
       try {
         const hdr = await this.rgbeLoader.loadAsync(`./assets/hdri/${id}_1k.hdr`);
+        const dlMs = Math.round((performance.now() - t0) * 100) / 100;
         const data = hdr.image?.data as Float32Array | Uint16Array | undefined;
         if (data && data instanceof Float32Array) {
           for (let i = 0; i < data.length; i++) {
@@ -170,9 +181,18 @@ export class AssetLibrary {
           }
         }
         hdr.mapping = THREE.EquirectangularReflectionMapping;
+        const tPmrem = performance.now();
         const envRT = this.pmrem!.fromEquirectangular(hdr);
+        const pmremMs = Math.round((performance.now() - tPmrem) * 100) / 100;
         this.hdris.set(id, { background: hdr, envMap: envRT.texture });
+        gameLogger.log(pmremMs > 100 || dlMs > 500 ? 'WARN' : 'INFO', 'ASSET', `Loaded HDRI: ${id}`, {
+          dlMs,
+          pmremMs,
+        });
       } catch (err) {
+        gameLogger.warn('ASSET', `HDRI load failed: ${id}`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
         console.warn(`HDRI ${id} laden mislukt:`, err);
       }
     })();
@@ -188,10 +208,16 @@ export class AssetLibrary {
     if (this.loadingPromises.has(key)) return this.loadingPromises.get(key);
 
     const prom = (async () => {
+      const t0 = performance.now();
       try {
         const g = await this.gltfLoader.loadAsync(url);
         this.envModels.set(id, g);
+        const ms = Math.round((performance.now() - t0) * 100) / 100;
+        gameLogger.info('ASSET', `Loaded envModel: ${id}`, { ms });
       } catch (err) {
+        gameLogger.warn('ASSET', `EnvModel failed: ${id}`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
         console.warn(`Env model ${id} laden mislukt:`, err);
       }
     })();
@@ -269,6 +295,7 @@ export class AssetLibrary {
       }
     }
 
+    const tPreload = performance.now();
     let done = 0;
     const total = coreJobs.length;
     await Promise.all(
@@ -280,6 +307,11 @@ export class AssetLibrary {
     );
 
     this.loaded = true;
+    gameLogger.info('ASSET', 'preloadCore completed', {
+      initialRegion,
+      jobs: total,
+      ms: Math.round((performance.now() - tPreload) * 100) / 100,
+    });
     onProgress?.(100, 'Welkom in het Wilde Westen!');
 
     // Quietly prefetch remaining biome assets in background (non-blocking)
@@ -296,15 +328,23 @@ export class AssetLibrary {
   }
 
   async ensureRegionAssets(regionId: RegionId, mood: LightingMood = 'golden_hour'): Promise<void> {
+    const t0 = performance.now();
     const hdriId = mood === 'moody_overcast' ? 'belfast_sunset_puresky' : REGION_HDRI[regionId];
     const jobs: Promise<void>[] = [this.loadHdri(hdriId)];
     for (const tid of REGION_TEXTURES[regionId] ?? []) {
       jobs.push(this.loadTextureSet(tid));
     }
     await Promise.all(jobs);
+    gameLogger.info('ASSET', 'ensureRegionAssets', {
+      regionId,
+      mood,
+      ms: Math.round((performance.now() - t0) * 100) / 100,
+    });
   }
 
   private async prefetchRemaining(): Promise<void> {
+    const t0 = performance.now();
+    gameLogger.info('ASSET', 'prefetchRemaining started');
     for (const hid of ['dikhololo_sunset', 'alps_field', 'autumn_field_puresky']) {
       await this.loadHdri(hid);
     }
@@ -313,5 +353,8 @@ export class AssetLibrary {
         await this.loadTextureSet(tid);
       }
     }
+    gameLogger.info('ASSET', 'prefetchRemaining completed', {
+      ms: Math.round((performance.now() - t0) * 100) / 100,
+    });
   }
 }

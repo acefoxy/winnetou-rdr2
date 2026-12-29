@@ -3,6 +3,7 @@ import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS } from '../engine/DifficultyManage
 import { QUALITY_ORDER, QUALITY_PRESETS } from '../engine/QualityManager';
 import { SaveSystem } from '../systems/SaveSystem';
 import { CampShopUI, type CampCallbacks } from './CampShopUI';
+import { DebugLogOverlay } from './DebugLogOverlay';
 import { DialogueUI } from './DialogueUI';
 import { HUD } from './HUD';
 import { JournalUI } from './JournalUI';
@@ -33,6 +34,7 @@ export interface UIManagerCallbacks {
   onSetDifficulty: (level: DifficultyLevel) => void;
   onCycleDifficulty: () => void;
   onToggleMute: () => void;
+  onToggleDebugLog?: () => void;
   onDebriefNextMission: () => void;
   onDebriefExplore: () => void;
   worldMap: WorldMapCallbacks;
@@ -48,6 +50,7 @@ export class UIManager {
   public readonly narrator: NarratorUI;
   public readonly campShop: CampShopUI;
   public readonly debrief: MissionDebriefUI;
+  public readonly debugLog = new DebugLogOverlay();
   private titleEl: HTMLElement;
   private pauseEl: HTMLElement;
   private loadingEl: HTMLElement;
@@ -62,7 +65,13 @@ export class UIManager {
     initialQuality: QualityLevel = 'high',
     initialDifficulty: DifficultyLevel = 'normal'
   ) {
-    this.hud = new HUD(callbacks.onOpenWorldMap, callbacks.onCycleQuality, callbacks.onCycleDifficulty, callbacks.onToggleMute);
+    this.hud = new HUD(
+      callbacks.onOpenWorldMap,
+      callbacks.onCycleQuality,
+      callbacks.onCycleDifficulty,
+      callbacks.onToggleMute,
+      callbacks.onToggleDebugLog
+    );
     this.worldMap = new WorldMapUI(callbacks.worldMap);
     this.weaponWheel = new WeaponWheelUI(callbacks.onSelectWeapon, callbacks.onCloseWeaponWheel);
     this.dialogue = new DialogueUI(callbacks.onDialogueChoice, callbacks.onDialogueComplete);
@@ -192,7 +201,8 @@ export class UIManager {
       this.debrief.element,
       this.pauseEl,
       this.titleEl,
-      this.loadingEl
+      this.loadingEl,
+      this.debugLog.element
     );
   }
 
