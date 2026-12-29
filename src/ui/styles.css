@@ -81,6 +81,26 @@ body,
   background: radial-gradient(circle, transparent 28%, rgba(5, 5, 5, 0.96) 52%);
 }
 
+.pfx-underwater {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(circle, rgba(24, 128, 168, 0.32) 0%, rgba(6, 44, 72, 0.76) 100%);
+}
+.pfx-underwater.active {
+  opacity: 1;
+}
+
+.pfx-fireglow {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(circle, rgba(255, 130, 35, 0.04) 40%, rgba(215, 65, 18, 0.56) 100%);
+}
+
+.pfx-impact {
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255, 240, 175, 0.65) 0%, rgba(255, 160, 60, 0.18) 45%, transparent 72%);
+}
+
 .pfx-weather[data-weather='sandstorm'] {
   opacity: 0.24;
   background: linear-gradient(120deg, rgba(196, 142, 74, 0.55), rgba(168, 108, 46, 0.35));
@@ -1303,4 +1323,248 @@ body,
 @keyframes swimPulse {
   from { opacity: 0.72; }
   to { opacity: 1; }
+}
+
+/* Dialogue choice key badges */
+.dialogue-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.choice-key {
+  background: rgba(212, 168, 83, 0.25);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 0.74rem;
+  font-family: var(--sans);
+  min-width: 22px;
+  text-align: center;
+}
+
+/* Mission action / eavesdrop progress bar */
+.mission-action-bar {
+  position: fixed;
+  bottom: 144px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(400px, 84vw);
+  background: rgba(16, 12, 9, 0.92);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.mission-action-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--cream);
+  font-family: var(--serif);
+}
+
+.mission-action-track {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mission-action-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b8842c, #f2c14e);
+  transition: width 0.08s linear;
+}
+
+.mission-action-fill.green {
+  background: linear-gradient(90deg, #3c8c42, #8ae082);
+}
+
+.mission-action-fill.blue {
+  background: linear-gradient(90deg, #2d79a8, #78c8f5);
+}
+
+/* Bison hunt Wind Compass */
+.wind-compass {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 30, 22, 0.9);
+  border: 1px solid #6ec27b;
+  color: #dcf7de;
+  padding: 6px 14px;
+  border-radius: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.wind-compass.danger {
+  background: rgba(56, 16, 14, 0.94);
+  border-color: #f06055;
+  color: #ffd4cf;
+}
+
+.wind-state {
+  font-weight: bold;
+}
+
+/* RDR2 Ride banter & overheard subtitles */
+.banter-subtitle {
+  position: fixed;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, 88vw);
+  background: rgba(14, 10, 7, 0.82);
+  border-left: 3px solid var(--gold);
+  border-radius: 3px;
+  padding: 7px 14px;
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  color: var(--cream);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.banter-speaker {
+  color: var(--gold);
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+/* Mission Debrief Card */
+.debrief-card {
+  max-width: 520px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.debrief-eyebrow {
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.debrief-title {
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  color: var(--cream);
+}
+
+.debrief-sub {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.debrief-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 20px;
+  border-radius: 20px;
+  font-family: var(--serif);
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  border: 2px solid var(--gold);
+  background: rgba(212, 168, 83, 0.16);
+}
+
+.debrief-medal.medal-gold {
+  border-color: #f2c14e;
+  color: #ffe38f;
+}
+
+.debrief-medal.medal-silver {
+  border-color: #c8ced6;
+  color: #eef2f7;
+  background: rgba(200, 206, 214, 0.14);
+}
+
+.debrief-medal.medal-bronze {
+  border-color: #c27b48;
+  color: #f0b88f;
+  background: rgba(194, 123, 72, 0.16);
+}
+
+.debrief-medal-icon {
+  font-size: 1.25rem;
+}
+
+.debrief-rewards {
+  display: flex;
+  gap: 20px;
+  font-size: 0.92rem;
+  color: #c8f0be;
+  margin-top: 2px;
+}
+
+.debrief-unlocks {
+  font-size: 0.82rem;
+  color: #ffe69e;
+  background: rgba(212, 168, 83, 0.12);
+  border: 1px solid rgba(212, 168, 83, 0.38);
+  padding: 5px 12px;
+  border-radius: 3px;
+}
+
+.debrief-section-title {
+  font-family: var(--serif);
+  font-size: 0.85rem;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+.debrief-challenges {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.debrief-challenge {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 3px;
+  font-size: 0.84rem;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.debrief-challenge.passed {
+  border-color: rgba(130, 224, 136, 0.55);
+  color: #c8f0be;
+}
+
+.debrief-challenge.missed {
+  color: #a6998c;
+}
+
+.debrief-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.debrief-actions .btn-rdr {
+  text-align: center;
 }

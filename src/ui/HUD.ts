@@ -28,6 +28,10 @@ export class HUD {
   private toastStack: HTMLElement;
   private surveyOverlay: HTMLElement;
   private swimDuelOverlay: HTMLElement;
+  private missionActionBar: HTMLElement;
+  private windCompass: HTMLElement;
+  private banterBox: HTMLElement;
+  private banterTimer = 0;
   private bannerTimer = 0;
   private honorTimer = 0;
 
@@ -71,7 +75,7 @@ export class HUD {
 
     this.acPrompt = document.createElement('div');
     this.acPrompt.style.cssText =
-      'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(20,14,10,0.92);border:2px solid #d4a853;color:#ffe69e;padding:8px 18px;border-radius:4px;font-family:var(--serif);font-size:0.96rem;font-weight:bold;display:none;box-shadow:0 6px 20px rgba(0,0,0,0.7);';
+      'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:rgba(20,14,10,0.92);border:2px solid #d4a853;color:#ffe69e;padding:7px 16px;border-radius:4px;font-family:var(--serif);font-size:0.92rem;font-weight:bold;display:none;box-shadow:0 6px 20px rgba(0,0,0,0.7);';
 
     this.minimap = new Minimap(onOpenWorldMap);
     this.coresBar = document.createElement('div');
@@ -131,11 +135,26 @@ export class HUD {
     this.swimDuelOverlay.className = 'swim-duel-overlay';
     this.swimDuelOverlay.style.display = 'none';
 
+    this.missionActionBar = document.createElement('div');
+    this.missionActionBar.className = 'mission-action-bar';
+    this.missionActionBar.style.display = 'none';
+
+    this.windCompass = document.createElement('div');
+    this.windCompass.className = 'wind-compass';
+    this.windCompass.style.display = 'none';
+
+    this.banterBox = document.createElement('div');
+    this.banterBox.className = 'banter-subtitle';
+    this.banterBox.style.display = 'none';
+
     this.element.append(
       this.letterboxTop,
       this.letterboxBot,
       this.surveyOverlay,
       this.swimDuelOverlay,
+      this.windCompass,
+      this.missionActionBar,
+      this.banterBox,
       this.crosshair,
       this.topLeftBar,
       this.stealthBadge,
@@ -209,6 +228,17 @@ export class HUD {
     setTimeout(() => t.remove(), 3400);
   }
 
+  showBanter(speaker: string, text: string, duration = 4.6): void {
+    this.banterBox.innerHTML = `<span class="banter-speaker">${speaker}:</span> <span class="banter-text">“${text}”</span>`;
+    this.banterBox.style.display = 'block';
+    this.banterTimer = duration;
+  }
+
+  clearBanter(): void {
+    this.banterTimer = 0;
+    this.banterBox.style.display = 'none';
+  }
+
   update(
     dt: number,
     data: {
@@ -236,6 +266,8 @@ export class HUD {
       inInteractRange?: boolean;
       surveyTransit?: SurveyTransitState | null;
       swimDuel?: SwimDuelSnapshot | null;
+      missionAction?: { label: string; progress: number; tone?: 'gold' | 'green' | 'blue' } | null;
+      windStatus?: { windLabel: string; safe: boolean; spookProgress: number } | null;
       minimap: MinimapRenderData;
     }
   ): void {
@@ -305,6 +337,35 @@ export class HUD {
     } else {
       this.acPrompt.style.display = 'none';
     }
+    if (data.windStatus) {
+      this.windCompass.style.display = 'flex';
+      this.windCompass.classList.toggle('danger', !data.windStatus.safe);
+      const icon = data.windStatus.safe ? '💨' : '⚠️';
+      const stateText = data.windStatus.safe
+        ? 'Tegen de wind in — veilig!'
+        : `Met de wind mee! (${Math.round(data.windStatus.spookProgress * 100)}%)`;
+      this.windCompass.innerHTML = `<span>${icon} <strong>${data.windStatus.windLabel}</strong></span><span class="wind-state">${stateText}</span>`;
+    } else {
+      this.windCompass.style.display = 'none';
+    }
+
+    if (data.missionAction) {
+      const pct = Math.max(0, Math.min(100, Math.round(data.missionAction.progress * 100)));
+      const cls = data.missionAction.tone ?? 'gold';
+      this.missionActionBar.style.display = 'flex';
+      this.missionActionBar.innerHTML = `
+        <div class="mission-action-label">${data.missionAction.label} <span>${pct}%</span></div>
+        <div class="mission-action-track"><div class="mission-action-fill ${cls}" style="width:${pct}%"></div></div>
+      `;
+    } else {
+      this.missionActionBar.style.display = 'none';
+    }
+
+    if (this.banterTimer > 0) {
+      this.banterTimer -= dt;
+      if (this.banterTimer <= 0) this.banterBox.style.display = 'none';
+    }
+
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.locationBanner.classList.remove('visible');

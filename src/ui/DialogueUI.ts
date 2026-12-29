@@ -4,6 +4,7 @@ export class DialogueUI {
   public readonly element: HTMLElement;
   private lines: DialogueLine[] = [];
   private index = 0;
+  private showingChoiceResponse: { speaker: string; text: string; color: string } | null = null;
   private onChoice: (choice: DialogueChoice) => void;
   private onComplete: () => void;
 
@@ -18,11 +19,48 @@ export class DialogueUI {
   start(lines: DialogueLine[]): void {
     this.lines = lines;
     this.index = 0;
+    this.showingChoiceResponse = null;
     this.element.style.display = 'block';
     this.renderCurrent();
   }
 
+  selectChoice(choiceIndex: number): boolean {
+    if (this.showingChoiceResponse) return false;
+    const cur = this.lines[this.index];
+    const ch = cur?.choices?.[choiceIndex];
+    if (!ch || !cur) return false;
+    this.onChoice(ch);
+    if (ch.response) {
+      this.showingChoiceResponse = {
+        speaker: ch.responseSpeaker ?? cur.speaker,
+        text: ch.response,
+        color: cur.portraitColor ?? '#d4a853',
+      };
+      this.renderCurrent();
+    } else {
+      this.index++;
+      if (this.index >= this.lines.length) {
+        this.close();
+        this.onComplete();
+      } else {
+        this.renderCurrent();
+      }
+    }
+    return true;
+  }
+
   advance(): void {
+    if (this.showingChoiceResponse) {
+      this.showingChoiceResponse = null;
+      this.index++;
+      if (this.index >= this.lines.length) {
+        this.close();
+        this.onComplete();
+      } else {
+        this.renderCurrent();
+      }
+      return;
+    }
     const cur = this.lines[this.index];
     if (cur?.choices && cur.choices.length > 0) return;
     this.index++;
@@ -35,10 +73,30 @@ export class DialogueUI {
   }
 
   close(): void {
+    this.showingChoiceResponse = null;
     this.element.style.display = 'none';
   }
 
   private renderCurrent(): void {
+    if (this.showingChoiceResponse) {
+      const resp = this.showingChoiceResponse;
+      this.element.innerHTML = `
+        <div>
+          <span class="dialogue-speaker" style="color:${resp.color}">${resp.speaker}</span>
+        </div>
+        <div class="dialogue-text">“${resp.text}”</div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'dialogue-footer';
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'btn-rdr small primary';
+      nextBtn.textContent = this.index + 1 < this.lines.length ? 'Volgende [Spatie]' : 'Verder [Spatie]';
+      nextBtn.addEventListener('click', () => this.advance());
+      footer.appendChild(nextBtn);
+      this.element.appendChild(footer);
+      return;
+    }
+
     const cur = this.lines[this.index];
     if (!cur) {
       this.close();
@@ -57,21 +115,13 @@ export class DialogueUI {
     if (cur.choices && cur.choices.length > 0) {
       const choicesWrap = document.createElement('div');
       choicesWrap.className = 'dialogue-choices';
-      cur.choices.forEach((ch) => {
+      cur.choices.forEach((ch, idx) => {
         const btn = document.createElement('button');
-        btn.className = 'btn-rdr small';
+        btn.className = 'btn-rdr small dialogue-choice-btn';
         btn.style.textAlign = 'left';
-        btn.textContent = ch.label;
-        btn.addEventListener('click', () => {
-          this.onChoice(ch);
-          this.index++;
-          if (this.index >= this.lines.length) {
-            this.close();
-            this.onComplete();
-          } else {
-            this.renderCurrent();
-          }
-        });
+        const keyTag = `<kbd class="choice-key">${idx + 1}</kbd>`;
+        btn.innerHTML = `${keyTag} <span>${ch.label}</span>`;
+        btn.addEventListener('click', () => this.selectChoice(idx));
         choicesWrap.appendChild(btn);
       });
       this.element.appendChild(choicesWrap);

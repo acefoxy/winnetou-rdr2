@@ -16,6 +16,7 @@ export class JournalUI {
   private content: HTMLElement;
   private tab: 'books' | 'narration' | 'tribes' | 'characters' | 'codex' | 'controls' = 'books';
   private completedIds = new Set<string>();
+  private missionMedals: Record<string, { medal: 'bronze' | 'silver' | 'gold'; completedChallenges: string[] }> = {};
   private syncedViewpoints = new Set<string>();
   private tribes: JournalTribeEntry[] = [];
   private narratorBlocks: NarrationBlock[] = [];
@@ -90,12 +91,14 @@ export class JournalUI {
       blocks: NarrationBlock[];
       unlockedIds: Set<string>;
       completedIds: Set<string>;
-    }
+    },
+    missionMedals?: Record<string, { medal: 'bronze' | 'silver' | 'gold'; completedChallenges: string[] }>
   ): void {
     this.completedIds = completedMissionIds;
     this.currentMissionId = currentMissionId;
     this.syncedViewpoints = syncedViewpoints;
     this.tribes = tribes;
+    if (missionMedals) this.missionMedals = missionMedals;
     if (narration) {
       this.narratorBlocks = narration.blocks;
       this.unlockedNarrationIds = narration.unlockedIds;
@@ -131,9 +134,17 @@ export class JournalUI {
         for (const m of act.missions) {
           const isDone = this.completedIds.has(m.id);
           const isCur = m.id === this.currentMissionId;
+          const medalEntry = this.missionMedals[m.id];
+          const medalIcon = medalEntry
+            ? medalEntry.medal === 'gold'
+              ? '🥇 '
+              : medalEntry.medal === 'silver'
+                ? '🥈 '
+                : '🥉 '
+            : '';
           const row = document.createElement('div');
           row.className = 'mission-row';
-          row.innerHTML = `<span>${isDone ? '✓ ' : isCur ? '▶ ' : ''}${m.missionNumber}. ${m.title} <em style="color:#6b4b2e">(${m.stages.length} etappes)</em></span>`;
+          row.innerHTML = `<span>${medalIcon}${isDone ? '✓ ' : isCur ? '▶ ' : ''}${m.missionNumber}. ${m.title} <em style="color:#6b4b2e">(${m.stages.length} etappes)</em></span>`;
           const btn = document.createElement('button');
           btn.textContent = isCur ? 'Huidig' : 'Start';
           btn.addEventListener('click', () => {

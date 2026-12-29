@@ -11,6 +11,7 @@ export type GameMode =
   | 'journal'
   | 'campfire'
   | 'shop'
+  | 'debrief'
   | 'paused';
 
 export type WeatherType = 'clear' | 'dust_storm' | 'rain' | 'snowstorm' | 'sandstorm';
@@ -141,6 +142,7 @@ export interface SaveSlotData {
   tribeReputations?: Record<string, number>;
   sabotagedCamps?: string[];
   liberatedCaptives?: string[];
+  missionMedals?: Record<string, { medal: 'bronze' | 'silver' | 'gold'; completedChallenges: string[] }>;
 }
 
 export interface NotificationMessage {

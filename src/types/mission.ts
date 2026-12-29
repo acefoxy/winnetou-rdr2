@@ -37,7 +37,131 @@ export interface DialogueChoice {
   honorDelta: number;
   response: string;
   responseSpeaker?: string;
+  repDelta?: Record<string, number>;
+  moneyDelta?: number;
+  toastNote?: string;
 }
+
+export type SceneActorPose =
+  | 'stand'
+  | 'mounted'
+  | 'bound_stake'
+  | 'kneel'
+  | 'sit'
+  | 'fallen'
+  | 'aim'
+  | 'cheer';
+
+export interface SceneActorSpec {
+  id: string;
+  characterId?: string;
+  name: string;
+  x: number;
+  z: number;
+  yaw?: number;
+  pose?: SceneActorPose;
+  horseColor?: string;
+  horseBlaze?: boolean;
+  weapon?: WeaponId;
+}
+
+export type ScenePropKind =
+  | 'workbench_rifles'
+  | 'map_table'
+  | 'whiskey_bottle'
+  | 'campfire_pit'
+  | 'torture_stake'
+  | 'corral_horses'
+  | 'wagon_barricade'
+  | 'herb_bowl'
+  | 'cedar_tree'
+  | 'blood_chalice'
+  | 'cairn_grave'
+  | 'war_drum'
+  | 'smoke_signal'
+  | 'claw_clue'
+  | 'picket_clue'
+  | 'horseshoe_clue'
+  | 'jalon_helper';
+
+export interface ScenePropSpec {
+  id: string;
+  kind: ScenePropKind;
+  x: number;
+  z: number;
+  yaw?: number;
+  label?: string;
+  state?: 'initial' | 'done';
+}
+
+export interface StealthPatrolSpec {
+  id: string;
+  label: string;
+  archetype: EnemyGroupSpec['archetype'];
+  waypoints: { x: number; z: number }[];
+  visionRange?: number;
+  requireTakedown?: boolean;
+}
+
+export interface EavesdropSpec {
+  durationSec: number;
+  requireCrouch?: boolean;
+  overheardLines: { speaker: string; text: string }[];
+}
+
+export interface WindStalkSpec {
+  windDirX: number;
+  windDirZ: number;
+  windLabel: string;
+  toleranceDeg?: number;
+}
+
+export interface HoldActionSpec {
+  verb: string;
+  durationSec: number;
+  steps?: string[];
+  propSwapId?: string;
+  resultToast: string;
+}
+
+export interface BanterLine {
+  speaker: string;
+  text: string;
+  triggerDistRatio?: number;
+}
+
+export type MissionChallengeKind =
+  | 'no_alarm'
+  | 'no_apache_kill'
+  | 'accuracy_100'
+  | 'time_under'
+  | 'no_damage_duel'
+  | 'wind_clean'
+  | 'single_shot_bison'
+  | 'whistle_used'
+  | 'counter_parry'
+  | 'deadeye_dual_knee'
+  | 'oxygen_safe'
+  | 'non_lethal_all';
+
+export interface MissionChallengeSpec {
+  id: string;
+  label: string;
+  kind: MissionChallengeKind;
+  threshold?: number;
+}
+
+export type MissionMedal = 'bronze' | 'silver' | 'gold';
+
+export type SpectacleKind =
+  | 'prairie_fire'
+  | 'rail_dynamite'
+  | 'bison_stampede'
+  | 'grizzly_rear'
+  | 'war_dance'
+  | 'river_duel_fx'
+  | 'blood_brotherhood_fx'
+  | 'nugget_tsil_fx';
 
 export interface DialogueLine {
   speaker: string;
@@ -111,6 +235,17 @@ export interface MissionStage {
     cost: number;
     items: { name: string; desc: string }[];
   };
+  sceneActors?: SceneActorSpec[];
+  sceneProps?: ScenePropSpec[];
+  stealthPatrols?: StealthPatrolSpec[];
+  eavesdrop?: EavesdropSpec;
+  windStalk?: WindStalkSpec;
+  holdAction?: HoldActionSpec;
+  banter?: BanterLine[];
+  cluePos?: { x: number; z: number; propKind?: ScenePropSpec['kind'] };
+  deadEyePartsRequired?: number;
+  lassoTameRequired?: boolean;
+  spectacles?: SpectacleKind[];
 }
 
 export interface MissionReward {
@@ -139,6 +274,7 @@ export interface MissionDef {
   startPos: { x: number; z: number };
   stages: MissionStage[];
   rewards: MissionReward;
+  challenges?: MissionChallengeSpec[];
 }
 
 export interface SideQuestDef {

@@ -803,6 +803,77 @@ export class TextureFactory {
   }
 
   /**
+   * Soft organic flame tongue sprite for bonfires, prairie fires, and riverbank torches.
+   */
+  static getFlameTexture(): THREE.CanvasTexture {
+    const key = 'organic_flame_sprite';
+    if (this.cache.has(key)) return this.cache.get(key)!;
+    const [canvas, ctx] = this.makeCanvas(256);
+    ctx.clearRect(0, 0, 256, 256);
+
+    const halo = ctx.createRadialGradient(128, 172, 12, 128, 152, 118);
+    halo.addColorStop(0, 'rgba(255, 226, 128, 0.9)');
+    halo.addColorStop(0.28, 'rgba(255, 128, 30, 0.72)');
+    halo.addColorStop(0.62, 'rgba(185, 42, 12, 0.25)');
+    halo.addColorStop(1, 'rgba(120, 16, 4, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 256, 256);
+
+    const tongues = [
+      { cx: 128, by: 222, ty: 34, w: 62, c0: '#fff6be', c1: '#ff9c24', c2: 'rgba(220,52,14,0)' },
+      { cx: 98, by: 218, ty: 78, w: 40, c0: '#ffe48a', c1: '#ff6f1c', c2: 'rgba(180,35,8,0)' },
+      { cx: 158, by: 218, ty: 82, w: 42, c0: '#ffe48a', c1: '#ff681a', c2: 'rgba(180,35,8,0)' },
+    ];
+    for (const tg of tongues) {
+      const grad = ctx.createLinearGradient(tg.cx, tg.by, tg.cx, tg.ty);
+      grad.addColorStop(0, tg.c0);
+      grad.addColorStop(0.45, tg.c1);
+      grad.addColorStop(1, tg.c2);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(tg.cx - tg.w, tg.by);
+      ctx.bezierCurveTo(tg.cx - tg.w * 0.9, tg.by - 80, tg.cx - tg.w * 0.25, tg.ty + 45, tg.cx, tg.ty);
+      ctx.bezierCurveTo(tg.cx + tg.w * 0.25, tg.ty + 45, tg.cx + tg.w * 0.9, tg.by - 80, tg.cx + tg.w, tg.by);
+      ctx.quadraticCurveTo(tg.cx, tg.by + 20, tg.cx - tg.w, tg.by);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    this.cache.set(key, tex);
+    return tex;
+  }
+
+  /**
+   * Soft smoky donut ring sprite for rhythmic Apache/Kiowa smoke signals and peace-pipe smoke.
+   */
+  static getSmokeRingTexture(): THREE.CanvasTexture {
+    const key = 'smoke_ring_sprite';
+    if (this.cache.has(key)) return this.cache.get(key)!;
+    const [canvas, ctx] = this.makeCanvas(256);
+    ctx.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const rad = 74 + (hash2D(i, 1, 77) - 0.5) * 14;
+      const px = 128 + Math.cos(a) * rad;
+      const py = 128 + Math.sin(a) * rad;
+      const r = 28 + hash2D(i, 2, 77) * 18;
+      const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+      g.addColorStop(0, 'rgba(220,214,204,0.34)');
+      g.addColorStop(0.55, 'rgba(185,178,168,0.14)');
+      g.addColorStop(1, 'rgba(160,152,142,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    this.cache.set(key, tex);
+    return tex;
+  }
+
+  /**
    * Procedural 512x512 shaggy American Plains Bison PBR fur set (albedo + hair-strand normal + roughness).
    * Dark-espresso matted wool on shoulder hump & mane transitioning to warm chestnut-umber hindquarters.
    */

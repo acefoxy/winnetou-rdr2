@@ -33,6 +33,7 @@ export class WildlifeEntity {
   private attackCooldown = 1.5;
   private rearingTimer = 0;
   private hasReared = false;
+  public justReared = false;
   private stampedeDir = new THREE.Vector2(1, 0);
   private herdCenter: { x: number; z: number } | null;
 
@@ -246,13 +247,17 @@ export class WildlifeEntity {
         this.group.rotation.y = h;
         if (this.species === 'grizzly' && !this.hasReared && dist < 18) {
           this.hasReared = true;
-          this.rearingTimer = 1.1;
+          this.rearingTimer = 1.45;
+          this.justReared = true;
         }
         if (this.rearingTimer > 0) {
           this.rearingTimer -= dt;
-          this.bodyGroup.rotation.x = -0.68 * Math.sin(Math.min(1, this.rearingTimer) * Math.PI * 0.5);
+          const ramp = Math.sin(Math.min(1, this.rearingTimer / 1.45) * Math.PI);
+          this.bodyGroup.rotation.x = -0.95 * ramp;
+          this.bodyGroup.position.y = 0.65 * ramp;
         } else {
           this.bodyGroup.rotation.x = 0;
+          this.bodyGroup.position.y = 0;
           if (dist > 2.6) {
             moveSpeed = this.species === 'grizzly' ? 7.2 : 8.5;
             this.position.x += Math.sin(h) * moveSpeed * dt;

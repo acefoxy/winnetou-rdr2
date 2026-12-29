@@ -6,6 +6,7 @@ import { CampShopUI, type CampCallbacks } from './CampShopUI';
 import { DialogueUI } from './DialogueUI';
 import { HUD } from './HUD';
 import { JournalUI } from './JournalUI';
+import { MissionDebriefUI } from './MissionDebriefUI';
 import { NarratorUI } from './NarratorUI';
 import { WeaponWheelUI } from './WeaponWheelUI';
 import { WorldMapUI, type WorldMapCallbacks } from './WorldMapUI';
@@ -32,6 +33,8 @@ export interface UIManagerCallbacks {
   onSetDifficulty: (level: DifficultyLevel) => void;
   onCycleDifficulty: () => void;
   onToggleMute: () => void;
+  onDebriefNextMission: () => void;
+  onDebriefExplore: () => void;
   worldMap: WorldMapCallbacks;
   camp: CampCallbacks;
 }
@@ -44,6 +47,7 @@ export class UIManager {
   public readonly journal: JournalUI;
   public readonly narrator: NarratorUI;
   public readonly campShop: CampShopUI;
+  public readonly debrief: MissionDebriefUI;
   private titleEl: HTMLElement;
   private pauseEl: HTMLElement;
   private loadingEl: HTMLElement;
@@ -65,6 +69,10 @@ export class UIManager {
     this.journal = new JournalUI(callbacks.onStartMission, callbacks.onCloseJournal, callbacks.onPlayNarration);
     this.narrator = new NarratorUI(callbacks.onSkipNarrationParagraph, callbacks.onSkipNarrationAll);
     this.campShop = new CampShopUI(callbacks.camp);
+    this.debrief = new MissionDebriefUI({
+      onNextMission: callbacks.onDebriefNextMission,
+      onExplore: callbacks.onDebriefExplore,
+    });
 
     this.loadingEl = document.createElement('div');
     this.loadingEl.className = 'modal-backdrop';
@@ -181,6 +189,7 @@ export class UIManager {
       this.worldMap.element,
       this.journal.element,
       this.campShop.element,
+      this.debrief.element,
       this.pauseEl,
       this.titleEl,
       this.loadingEl
@@ -213,7 +222,7 @@ export class UIManager {
     });
   }
 
-  setMode(mode: 'title' | 'playing' | 'dialogue' | 'cutscene' | 'weapon_wheel' | 'map' | 'journal' | 'campfire' | 'shop' | 'paused'): void {
+  setMode(mode: 'title' | 'playing' | 'dialogue' | 'cutscene' | 'weapon_wheel' | 'map' | 'journal' | 'campfire' | 'shop' | 'debrief' | 'paused'): void {
     this.titleEl.style.display = mode === 'title' ? 'flex' : 'none';
     this.hud.element.style.display = mode === 'title' ? 'none' : 'block';
     this.pauseEl.style.display = mode === 'paused' ? 'flex' : 'none';
@@ -222,5 +231,6 @@ export class UIManager {
     if (mode !== 'journal') this.journal.close();
     if (mode !== 'campfire' && mode !== 'shop') this.campShop.close();
     if (mode !== 'dialogue' && mode !== 'cutscene') this.dialogue.close();
+    if (mode !== 'debrief') this.debrief.close();
   }
 }

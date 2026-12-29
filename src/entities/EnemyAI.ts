@@ -81,6 +81,10 @@ export class EnemyEntity implements CombatTarget {
   private shootCooldown = 1.6 + Math.random() * 1.4;
   private counterCooldown = 3.2;
   private spawnPos: THREE.Vector3;
+  public patrolWaypoints: { x: number; z: number }[] = [];
+  private patrolIndex = 0;
+  public customVisionRange?: number;
+  public requireTakedown = false;
 
   constructor(
     id: string,
@@ -162,7 +166,8 @@ export class EnemyEntity implements CombatTarget {
     const dx = playerPos.x - this.position.x;
     const dz = playerPos.z - this.position.z;
     const dist = Math.hypot(dx, dz);
-    const detectRange = (playerCrouching ? 16 : 42) * difficulty.stealthDetectMult;
+    const baseVision = this.customVisionRange ?? 42;
+    const detectRange = (playerCrouching ? Math.min(13, baseVision * 0.42) : baseVision) * difficulty.stealthDetectMult;
 
     if (dist < detectRange) {
       this.alertState = 'alert';
@@ -196,9 +201,41 @@ export class EnemyEntity implements CombatTarget {
         this.position.x += Math.sin(h) * 3.4 * dt;
         this.position.z += Math.cos(h) * 3.4 * dt;
         animateCharacter(this.rig, dt, 3.4, false, false, false);
+      } else if (this.patrolWaypoints.length > 0) {
+      this.alertState = 'unaware';
+      const wp = this.patrolWaypoints[this.patrolIndex];
+      const pdx = wp.x - this.position.x;
+      const pdz = wp.z - this.position.z;
+      const pdist = Math.hypot(pdx, pdz);
+      if (pdist > 1.2) {
+        const h = Math.atan2(pdx, pdz);
+        this.group.rotation.y = h;
+        this.position.x += Math.sin(h) * 2.1 * dt;
+        this.position.z += Math.cos(h) * 2.1 * dt;
+        animateCharacter(this.rig, dt, 2.1, false, false, false);
       } else {
+        this.patrolIndex = (this.patrolIndex + 1) % this.patrolWaypoints.length;
+        animateCharacter(this.rig, dt, 0.2, false, false, false);
+      }
+    } else {
         this.alertState = 'unaware';
         this.investigateTarget = null;
+        animateCharacter(this.rig, dt, 0.2, false, false, false);
+      }
+    } else if (this.patrolWaypoints.length > 0) {
+      this.alertState = 'unaware';
+      const wp = this.patrolWaypoints[this.patrolIndex];
+      const pdx = wp.x - this.position.x;
+      const pdz = wp.z - this.position.z;
+      const pdist = Math.hypot(pdx, pdz);
+      if (pdist > 1.2) {
+        const h = Math.atan2(pdx, pdz);
+        this.group.rotation.y = h;
+        this.position.x += Math.sin(h) * 2.1 * dt;
+        this.position.z += Math.cos(h) * 2.1 * dt;
+        animateCharacter(this.rig, dt, 2.1, false, false, false);
+      } else {
+        this.patrolIndex = (this.patrolIndex + 1) % this.patrolWaypoints.length;
         animateCharacter(this.rig, dt, 0.2, false, false, false);
       }
     } else {

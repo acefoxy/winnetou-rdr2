@@ -246,13 +246,33 @@ export class WorldManager {
       f.scale.set(s, 0.9 + Math.cos(this.elapsed * 11 + i) * 0.3, s);
     }
 
-    // Moving steam train on prairie railPath
+    // Moving steam train on prairie railPath with pulsing chimney steam puffs!
     if (this.steamTrain && region.railPath) {
       this.steamTrain.t = (this.steamTrain.t + dt * 0.012) % 1;
       const p = samplePolyline(region.railPath, this.steamTrain.t);
       const y = getTerrainHeight(this.currentRegionId, p.x, p.z) + 0.3;
       this.steamTrain.group.position.set(p.x, y, p.z);
       this.steamTrain.group.rotation.y = p.heading;
+      if (!this.steamTrain.group.userData.steamPuffs) {
+        const puffGroup = new THREE.Group();
+        const puffMat = new THREE.MeshBasicMaterial({ color: 0xf4f0e8, transparent: true, opacity: 0.55, depthWrite: false });
+        for (let i = 0; i < 6; i++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.6 + i * 0.35, 6, 5), puffMat);
+          puff.position.set(0, 4.4 + i * 1.4, 3.2 - i * 1.1);
+          puffGroup.add(puff);
+        }
+        const fireLight = new THREE.PointLight(0xff7d26, 2.2, 16);
+        fireLight.position.set(0, 2.0, 2.2);
+        this.steamTrain.group.add(puffGroup, fireLight);
+        this.steamTrain.group.userData.steamPuffs = puffGroup;
+      }
+      const pg = this.steamTrain.group.userData.steamPuffs as THREE.Group;
+      pg.children.forEach((child, i) => {
+        const prog = (this.elapsed * 0.9 + i * 0.45) % 3.0;
+        child.position.set(Math.sin(this.elapsed + i) * 0.4, 4.4 + prog * 2.4, 3.2 - prog * 3.1);
+        const sc = 0.75 + prog * 0.65;
+        child.scale.setScalar(sc);
+      });
     }
 
     // Moving paddlewheel steamboat Dogfish on river boatPath

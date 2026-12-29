@@ -1,10 +1,15 @@
 import type {
+  DialogueChoice,
   DialogueLine,
+  EavesdropSpec,
   EnemyGroupSpec,
+  HoldActionSpec,
+  MissionChallengeSpec,
   MissionDef,
   MissionStage,
   RegionId,
   StageType,
+  StealthPatrolSpec,
   WeatherType,
 } from '../../types';
 import { lmPos } from '../books/helpers';
@@ -30,6 +35,17 @@ export type Fx = Partial<
     | 'timeOfDay'
     | 'weather'
     | 'radius'
+    | 'sceneActors'
+    | 'sceneProps'
+    | 'stealthPatrols'
+    | 'eavesdrop'
+    | 'windStalk'
+    | 'holdAction'
+    | 'banter'
+    | 'cluePos'
+    | 'deadEyePartsRequired'
+    | 'lassoTameRequired'
+    | 'spectacles'
   >
 >;
 
@@ -68,6 +84,64 @@ function mk(type: StageType, title: string, objectiveText: string, pos: Pos, ext
 
 export const say = (title: string, obj: string, pos: Pos, dl: [string, string][], fx: Fx = {}): Step =>
   mk('dialogue', title, obj, pos, { dialogueLines: lines(dl) }, fx);
+export const sayChoice = (title: string, obj: string, pos: Pos, dl: DialogueLine[], fx: Fx = {}): Step =>
+  mk(
+    'dialogue',
+    title,
+    obj,
+    pos,
+    {
+      dialogueLines: dl.map((d) => ({
+        ...d,
+        portraitColor: d.portraitColor ?? COLORS[d.speaker] ?? '#d4a853',
+      })),
+    },
+    fx
+  );
+export const choiceLine = (speaker: string, text: string, choices: DialogueChoice[]): DialogueLine => ({
+  speaker,
+  text,
+  portraitColor: COLORS[speaker] ?? '#d4a853',
+  choices,
+});
+export const holdAct = (title: string, obj: string, pos: Pos, holdAction: HoldActionSpec, fx: Fx = {}): Step =>
+  mk('interact', title, obj, pos, { holdAction }, fx);
+export const eavesdropStage = (title: string, obj: string, pos: Pos, eavesdrop: EavesdropSpec, fx: Fx = {}): Step =>
+  mk('stealth_eavesdrop', title, obj, pos, { stealthRequired: true, eavesdrop }, fx);
+export const stealthInfiltrate = (
+  title: string,
+  obj: string,
+  pos: Pos,
+  stealthPatrols: StealthPatrolSpec[],
+  fx: Fx = {}
+): Step => mk('stealth_eavesdrop', title, obj, pos, { stealthRequired: true, stealthPatrols }, fx);
+export const deadeyeDuel = (
+  title: string,
+  obj: string,
+  pos: Pos,
+  boss: string,
+  charId: string | undefined,
+  deadEyePartsRequired: number,
+  fx: Fx = {}
+): Step =>
+  mk(
+    'disarm_deadeye',
+    title,
+    obj,
+    pos,
+    {
+      deadEyePartsRequired,
+      enemyGroup: {
+        label: boss,
+        archetype: 'kiowa',
+        count: 1,
+        bossName: boss,
+        bossCharacterId: charId,
+        nonLethalBonus: true,
+      },
+    },
+    fx
+  );
 export const cut = (title: string, obj: string, pos: Pos, dl: [string, string][], fx: Fx = {}): Step =>
   mk('cutscene', title, obj, pos, { dialogueLines: lines(dl) }, fx);
 export const go = (title: string, obj: string, pos: Pos, fx: Fx = {}): Step => mk('travel', title, obj, pos, {}, { radius: 20, ...fx });
@@ -157,6 +231,7 @@ export interface MissionSpec {
   money?: number;
   honor?: number;
   codex?: string[];
+  challenges?: MissionChallengeSpec[];
 }
 
 export function mission(spec: MissionSpec, steps: Step[]): MissionDef {
@@ -175,6 +250,7 @@ export function mission(spec: MissionSpec, steps: Step[]): MissionDef {
     weather: spec.weather ?? 'clear',
     startPos: spec.start,
     rewards: { money: spec.money ?? 40, honor: spec.honor ?? 8, codexIds: spec.codex },
+    challenges: spec.challenges,
     stages: steps.map((s, i) => ({ ...s, id: `${spec.id}_s${i + 1}` })),
   };
 }
