@@ -232,9 +232,9 @@ export class HorizonBackdrop {
     const pal = getHorizonPalette(regionId, mood);
 
     const nearRing = makeRidgeRing(
-      680,
-      -8,
-      mesaMode ? 98 : 118,
+      1060,
+      -10,
+      mesaMode ? 148 : 178,
       112,
       mesaMode,
       1.3 + regionId.length,
@@ -245,9 +245,9 @@ export class HorizonBackdrop {
       pal.nearHazeMix
     );
     const farRing = makeRidgeRing(
-      920,
-      -10,
-      mesaMode ? 148 : 162,
+      1320,
+      -14,
+      mesaMode ? 215 : 245,
       128,
       mesaMode,
       4.7 + regionId.length * 0.8,

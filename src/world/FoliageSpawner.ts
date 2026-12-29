@@ -560,7 +560,7 @@ export class FoliageSpawner {
       if (y < region.waterLevel + 0.8) continue;
       const usePine = isPineRegion && (regionId === 'rockies' || i % 3 !== 0);
       const tree = makeLayeredFoliageTree(barkMat, usePine ? leafMatPine : leafMatOak, pineCrownMat, usePine, i + region.terrainSeed);
-      const sc = 0.85 + rand() * 0.65;
+      const sc = (0.85 + rand() * 0.65) * 1.35;
       tree.position.set(x, y - 0.18, z);
       tree.scale.setScalar(sc);
       tree.rotation.y = rand() * Math.PI * 2;
@@ -585,7 +585,7 @@ export class FoliageSpawner {
         const y = getTerrainHeight(regionId, hx, hz);
         const tree = makeLayeredFoliageTree(barkMat, pine ? leafMatPine : leafMatOak, pineCrownMat, pine, 900 + i);
         tree.position.set(hx, y - 0.18, hz);
-        tree.scale.setScalar(sc);
+        tree.scale.setScalar(sc * 1.3);
         tree.rotation.y = i * 1.1;
         staticBatch.add(tree);
       }

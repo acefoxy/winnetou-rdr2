@@ -61,35 +61,35 @@ function getBaseHeight(regionId: RegionId, x: number, z: number): number {
   const edgeDist = Math.max(Math.abs(x), Math.abs(z)) / (region.worldSize * 0.5);
 
   // Dramatic Western horizon mesas & ridges (like RDR2 vistas!)
-  const rimT = Math.max(0, (edgeDist - 0.62) / 0.38);
+  const rimT = Math.max(0, (edgeDist - 0.56) / 0.44);
   const ridgeNoise = fbm(x * 0.0055, z * 0.0055, s + 91, 3);
-  const rawMesa = rimT * rimT * (48 + ridgeNoise * 42);
+  const rawMesa = rimT * rimT * (66 + ridgeNoise * 58);
   const mesaTerrace =
-    rawMesa > 6 ? Math.floor(rawMesa / 9) * 9 + Math.min(1, ((rawMesa % 9) / 9) * 2.2) * 3.0 : rawMesa;
+    rawMesa > 6 ? Math.floor(rawMesa / 11) * 11 + Math.min(1, ((rawMesa % 11) / 11) * 2.2) * 3.8 : rawMesa;
 
   let h = 0;
   switch (regionId) {
     case 'prairie':
-      h = (n1 - 0.42) * 16 + (n2 - 0.5) * 4.2 + mesaTerrace * 0.9;
+      h = (n1 - 0.42) * 20 + (n2 - 0.5) * 5.2 + mesaTerrace * 1.15;
       break;
     case 'canyons': {
-      const raw = n1 * 42 + n2 * 9;
-      const terrace = Math.floor(raw / 6.5) * 6.5 + Math.min(1, ((raw % 6.5) / 6.5) * 2.1) * 1.4;
-      h = terrace - 8 + mesaTerrace * 1.25;
+      const raw = n1 * 56 + n2 * 11;
+      const terrace = Math.floor(raw / 7.5) * 7.5 + Math.min(1, ((raw % 7.5) / 7.5) * 2.1) * 1.8;
+      h = terrace - 10 + mesaTerrace * 1.4;
       break;
     }
     case 'llano':
-      h = (n1 - 0.46) * 8.5 + (n2 - 0.5) * 2.6 + mesaTerrace * 0.7;
+      h = (n1 - 0.46) * 10 + (n2 - 0.5) * 3.2 + mesaTerrace * 0.9;
       break;
     case 'rockies':
-      h = Math.pow(n1, 1.45) * 68 + n2 * 10 - 8 + mesaTerrace * 1.35;
+      h = Math.pow(n1, 1.45) * 92 + n2 * 13 - 10 + mesaTerrace * 1.5;
       break;
     case 'south_sonora':
-      h = (n1 - 0.4) * 24 + (n2 - 0.5) * 5.2 + mesaTerrace * 0.95;
+      h = (n1 - 0.4) * 32 + (n2 - 0.5) * 6.5 + mesaTerrace * 1.15;
       break;
     case 'sahara': {
       const dune = Math.sin(x * 0.016 + Math.sin(z * 0.01) * 1.6) * 0.5 + 0.5;
-      h = dune * 13 + (n1 - 0.45) * 11 + mesaTerrace * 0.65;
+      h = dune * 17 + (n1 - 0.45) * 14 + mesaTerrace * 0.85;
       break;
     }
   }

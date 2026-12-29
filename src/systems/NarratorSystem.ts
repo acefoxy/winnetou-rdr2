@@ -213,7 +213,7 @@ export class NarratorSystem {
     if (!this.activeBlock || this.activeBlock.mode !== 'ride_voiceover') return;
     this.unlockedIds.add(this.activeBlock.id);
     this.finishBlock(false);
-    this.onNotify?.('Vertelling gepauzeerd — terug te luisteren in Kroniekboek');
+    this.onNotify?.('Vertelling gepauzeerd — terug te lezen in Kroniekboek');
   }
 
   interruptByDialogue(): void {

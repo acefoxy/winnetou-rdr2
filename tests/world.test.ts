@@ -55,4 +55,16 @@ describe('Multi-Region TerrainGenerator Math', () => {
     expect(roof.collided).toBe(false);
     expect(roof.x).toBe(-134);
   });
+
+  it('expands all 6 regions to 2000x2000m with 50 ambient prairie bison', () => {
+    for (const rid of REGION_ORDER) {
+      expect(REGIONS[rid].worldSize).toBe(2000);
+    }
+    const stL = REGIONS.prairie.landmarks.find((l) => l.id === 'st_louis')!;
+    expect(stL.radius).toBe(110);
+    const totalBison = REGIONS.prairie.huntingZones
+      .filter((z) => z.species.includes('bison'))
+      .reduce((sum, z) => sum + (z.herdCount ?? 0), 0);
+    expect(totalBison).toBeGreaterThanOrEqual(45);
+  });
 });

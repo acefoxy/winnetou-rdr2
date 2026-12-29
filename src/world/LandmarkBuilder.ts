@@ -1016,6 +1016,61 @@ export class LandmarkBuilder {
       bank.rotation.y = -Math.PI * 0.5;
       g.add(bank);
 
+      // GRAND EXPANSION: 10 additional Western frontier buildings for a true bustling AC/RDR2 frontier city!
+      const hotel = makeWesternBuilding(16, 7.8, 11, brickMat, 'GRAND HOTEL', 'MISSOURI', 0x5c3024, true);
+      hotel.position.set(-14.5, 0, -26);
+      hotel.rotation.y = Math.PI * 0.5;
+
+      const sheriff = makeWesternBuilding(12, 5.8, 9.5, woodDark, 'SHERIFF', 'GEVANGENIS', 0x3b352f, false);
+      sheriff.position.set(14.5, 0, -26);
+      sheriff.rotation.y = -Math.PI * 0.5;
+
+      const telegraph = makeWesternBuilding(11, 5.4, 9.0, woodLight, 'TELEGRAAF', 'WESTERN UNION', 0x3b4d36, false);
+      telegraph.position.set(-14.5, 0, 30);
+      telegraph.rotation.y = Math.PI * 0.5;
+
+      const doctor = makeWesternBuilding(11.5, 5.8, 9.5, wallLight, 'APOTHEEK', 'DOKTER & TONICS', 0x4e5d52, false);
+      doctor.position.set(14.5, 0, 30);
+      doctor.rotation.y = -Math.PI * 0.5;
+
+      // Iconic St. Louis Frontier Church with towering 18m timber bell steeple!
+      const church = makeWesternBuilding(14, 6.8, 10, wallLight, 'ST. LOUIS KERK', 'EST. 1852', 0x543822, false);
+      church.position.set(38, 0, 6);
+      church.rotation.y = -Math.PI * 0.5;
+      const steeple = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.8, 3.2), wallLight);
+      steeple.position.set(38, 11.2, 6);
+      steeple.castShadow = true;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.3, 5.4, 4), makeWoodPBRMaterial(0x463d38, 2, 2, 'roof_slates_03'));
+      spire.rotation.y = Math.PI * 0.25;
+      spire.position.set(38, 17.6, 6);
+      spire.castShadow = true;
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.18), MaterialRegistry.getBrushedSteel(0xd4a853));
+      crossV.position.set(38, 21.0, 6);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.18, 0.18), MaterialRegistry.getBrushedSteel(0xd4a853));
+      crossH.position.set(38, 21.3, 6);
+      g.add(hotel, sheriff, telegraph, doctor, church, steeple, spire, crossV, crossH);
+
+      const stables = makeWesternBuilding(15, 5.6, 10.5, woodDark, 'STALLEN', 'KOETSHUIS & PAARDEN', 0x4f3520, false);
+      stables.position.set(-38, 0, -6);
+      stables.rotation.y = Math.PI * 0.5;
+
+      const warehouse = makeWesternBuilding(14, 6.2, 10, woodDark, 'PAKHUIS', 'RIVIERHAVEN', 0x453224, true);
+      warehouse.position.set(-38, 0, 18);
+      warehouse.rotation.y = Math.PI * 0.5;
+
+      const wheelwright = makeWesternBuilding(13, 5.8, 9.5, woodLight, 'WAGENMAKERIJ', 'HERSTEL & HOUT', 0x5c3e26, false);
+      wheelwright.position.set(-38, 0, 36);
+      wheelwright.rotation.y = Math.PI * 0.5;
+
+      const homeEast = makeWesternBuilding(11, 5.2, 8.5, wallLight, 'WOONHUIS', undefined, 0x6b4528, false);
+      homeEast.position.set(38, 0, 26);
+      homeEast.rotation.y = -Math.PI * 0.5;
+
+      const homeWest = makeWesternBuilding(11, 5.2, 8.5, woodLight, 'HERBERG', undefined, 0x5c3c24, false);
+      homeWest.position.set(-38, 0, -26);
+      homeWest.rotation.y = Math.PI * 0.5;
+      g.add(stables, warehouse, wheelwright, homeEast, homeWest);
+
       // Authentic parked Conestoga covered wagons along St. Louis Main Street!
       const w1 = makeCoveredWagon();
       w1.position.set(-6.2, 0, 17);
@@ -1077,9 +1132,9 @@ export class LandmarkBuilder {
       addBarrelProp(g, 9.8, 0, 25.8);
       addBarrelProp(g, 10.6, 0, 24.8);
 
-      // Street lanterns with soft warm bloom glow
+      // Street lanterns with soft warm bloom glow along extended Main Street
       const ironPostMat = MaterialRegistry.getBrushedSteel(0x2d2926);
-      for (const z of [-14, 4, 22]) {
+      for (const z of [-28, -14, 4, 22, 34]) {
         for (const x of [-7.5, 7.5]) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.1, 8), ironPostMat);
           post.position.set(x, 2.05, z);
@@ -1145,20 +1200,28 @@ export class LandmarkBuilder {
       arch.position.set(0, 0, 20);
       g.add(arch);
       const wallPositions: [number, number, number, number][] = [
-        [-20, 2.6, 0, 38],
-        [20, 2.6, 0, 38],
+        [-28, 3.0, 0, 54],
+        [28, 3.0, 0, 54],
       ];
       for (const [wx, wy, wz, len] of wallPositions) {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.2, len), woodDark);
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.3, 6.0, len), woodDark);
         w.position.set(wx, wy, wz);
         w.castShadow = true;
-        w.userData.solidCollider = { halfW: 0.55, halfD: len * 0.5, height: 5.2 };
+        w.userData.solidCollider = { halfW: 0.65, halfD: len * 0.5, height: 6.0 };
         g.add(w);
       }
-      const backW = new THREE.Mesh(new THREE.BoxGeometry(40, 5.2, 1.1), woodDark);
-      backW.position.set(0, 2.6, -19);
-      backW.userData.solidCollider = { halfW: 20, halfD: 0.55, height: 5.2 };
+      const backW = new THREE.Mesh(new THREE.BoxGeometry(56, 6.0, 1.3), woodDark);
+      backW.position.set(0, 3.0, -27);
+      backW.userData.solidCollider = { halfW: 28, halfD: 0.65, height: 6.0 };
       g.add(backW);
+      // 4 tall fort corner bastions / watchtowers!
+      for (const [tx, tz] of [[-28, -27], [28, -27], [-28, 26], [28, 26]]) {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(5.5, 9.2, 5.5), woodDark);
+        tower.position.set(tx, 4.6, tz);
+        tower.castShadow = true;
+        tower.userData.solidCollider = { halfW: 2.75, halfD: 2.75, height: 9.2 };
+        g.add(tower);
+      }
 
       const mainHall = makeWesternBuilding(14, 6.4, 10, woodLight, lm.name, lm.type === 'fort' ? 'GARNIZOEN' : 'HOOFDHOEVE', 0x543822, lm.type === 'fort');
       mainHall.position.set(0, 0, -8);

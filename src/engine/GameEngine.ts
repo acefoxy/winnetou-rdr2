@@ -10,6 +10,7 @@ import { EnemyEntity } from '../entities/EnemyAI';
 import { HorseController } from '../entities/HorseController';
 import { PlayerController } from '../entities/PlayerController';
 import { ProjectileSystem } from '../entities/ProjectileSystem';
+import { TownNPCSystem } from '../entities/TownNPCSystem';
 import { WildlifeEntity } from '../entities/WildlifeAI';
 import { getTribesForRegion } from '../data/tribes';
 import { getViewpointsForRegion } from '../data/viewpoints';
@@ -81,6 +82,7 @@ export class GameEngine {
   private tribes = new TribeSystem();
   private survey: SurveySystem;
   private targetPractice: TargetPracticeSystem;
+  private townNPCs: TownNPCSystem;
   private swimDuel = new SwimDuelSystem();
   private narrator!: NarratorSystem;
   private canonAlias = 'Charley (Greenhorn)';
@@ -148,6 +150,7 @@ export class GameEngine {
     this.tracking = new TrackingStealthSystem(this.sceneManager.scene);
     this.survey = new SurveySystem(this.sceneManager.scene);
     this.targetPractice = new TargetPracticeSystem(this.sceneManager.scene);
+    this.townNPCs = new TownNPCSystem(this.sceneManager.scene);
     this.narrator = new NarratorSystem(
       book01Narration.blocks as NarrationBlock[],
       new BrowserNarrationAudioAdapter(),
@@ -427,6 +430,11 @@ export class GameEngine {
     this.player.heading = Math.PI;
 
     this.spawnWildlifeForRegion('prairie');
+    this.townNPCs.populateRegion(
+      'prairie',
+      (x, z) => this.worldManager.getHeightAt(x, z),
+      this.worldManager.colliders
+    );
     this.setupStage();
     this.tracking.setMissionBeacon(0, 0, 0, false);
 
@@ -510,6 +518,11 @@ export class GameEngine {
     this.player.position.set(sp.x, this.worldManager.getHeightAt(sp.x, sp.z), sp.z);
     this.horse.setPosition(sp.x + 4, sp.z - 2, (x, z) => this.worldManager.getHeightAt(x, z));
     this.spawnWildlifeForRegion(regionId);
+    this.townNPCs.populateRegion(
+      regionId,
+      (x, z) => this.worldManager.getHeightAt(x, z),
+      this.worldManager.colliders
+    );
     this.setMode('playing');
     this.ui.hud.showLocationBanner(REGIONS[regionId].name, REGIONS[regionId].subtitle);
   }
@@ -616,6 +629,11 @@ export class GameEngine {
       this.parkour.setClimbables(this.worldManager.climbables);
       this.skyWeather.setPalette(REGIONS[m.region].skyPalette);
       this.spawnWildlifeForRegion(m.region);
+      this.townNPCs.populateRegion(
+        m.region,
+        (x, z) => this.worldManager.getHeightAt(x, z),
+        this.worldManager.colliders
+      );
     }
 
     // Hard canonical state-delta replay: guaranteed 0 canon bugs!
@@ -635,7 +653,7 @@ export class GameEngine {
     if (canon.horseTier !== 'none') {
       this.horse.setPosition(m.startPos.x + 2.8, m.startPos.z - 3.5, (x, z) => this.worldManager.getHeightAt(x, z));
     }
-    this.cameraCtrl.yaw = 0;
+    this.cameraCtrl.yaw = m.id === 'b1_m05_bizonjacht' ? -1.35 : 0;
     this.cameraCtrl.pitch = 0.08;
 
     // Respawn companions
@@ -745,14 +763,23 @@ export class GameEngine {
     }
 
     if (stage.wildlifeType) {
-      const spawnCount = stage.wildlifeType === 'bison' ? Math.max(stage.herdSize ?? 8, stage.count ?? 1) : (stage.count ?? 1);
+      const spawnCount = stage.wildlifeType === 'bison' ? Math.max(stage.herdSize ?? 20, stage.count ?? 1, 20) : (stage.count ?? 1);
       for (let i = 0; i < spawnCount; i++) {
-        const ang = (i / Math.max(1, spawnCount)) * Math.PI * 2;
-        const rad = stage.wildlifeType === 'bison' ? (i === 0 ? 0 : 7 + (i % 3) * 5.5) : 6 + i * 4;
+        const ang = (i / Math.max(1, spawnCount)) * Math.PI * 2 + (i % 3) * 0.18;
+        const rad = stage.wildlifeType === 'bison' ? (i === 0 ? 0 : 7 + (i % 5) * 6.5) : 6 + i * 4;
         const wx = tx + Math.cos(ang) * rad;
         const wz = tz + Math.sin(ang) * rad;
+        const variant =
+          stage.wildlifeType === 'bison'
+            ? i % 6 === 0
+              ? 'bull'
+              : i % 5 === 0
+                ? 'calf'
+                : 'cow'
+            : undefined;
         const w = new WildlifeEntity(`quest_wild_${stage.id}_${i}`, stage.wildlifeType, wx, wz, {
-          isBull: stage.wildlifeType === 'bison' && i === 0,
+          isBull: stage.wildlifeType === 'bison' && variant === 'bull',
+          variant,
           herdCenter: stage.wildlifeType === 'bison' ? { x: tx, z: tz } : undefined,
         });
         this.wildlife.push(w);
@@ -817,10 +844,36 @@ export class GameEngine {
     let idx = 0;
     for (const zone of region.huntingZones) {
       for (const species of zone.species) {
-        for (let k = 0; k < 2; k++) {
-          const ang = Math.random() * Math.PI * 2;
-          const r = Math.random() * zone.radius * 0.6;
-          const w = new WildlifeEntity(`w_${regionId}_${idx++}`, species, zone.x + Math.cos(ang) * r, zone.z + Math.sin(ang) * r);
+        const count = species === 'bison' ? (zone.herdCount ?? 18) : species === 'deer' || species === 'mustang' ? 5 : 3;
+        for (let k = 0; k < count; k++) {
+          let wx = zone.x;
+          let wz = zone.z;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const ang = (k / count) * Math.PI * 2 + Math.random() * 0.45 + attempt * 0.7;
+            const r = species === 'bison' ? Math.sqrt((k + 0.5) / count) * zone.radius * 0.52 : Math.random() * zone.radius * 0.6;
+            const cx = zone.x + Math.cos(ang) * r;
+            const cz = zone.z + Math.sin(ang) * r;
+            if (this.worldManager.getHeightAt(cx, cz) >= region.waterLevel + 0.35) {
+              wx = cx;
+              wz = cz;
+              break;
+            }
+          }
+          const variant =
+            species === 'bison'
+              ? k % 6 === 0
+                ? 'bull'
+                : k % 5 === 0
+                  ? 'calf'
+                  : 'cow'
+              : undefined;
+          const w = new WildlifeEntity(
+            `w_${regionId}_${idx++}`,
+            species,
+            wx,
+            wz,
+            species === 'bison' ? { isBull: variant === 'bull', variant, herdCenter: { x: zone.x, z: zone.z } } : undefined
+          );
           this.wildlife.push(w);
           this.actorGroup.add(w.group);
         }
@@ -937,6 +990,9 @@ export class GameEngine {
     this.fireCooldown = 1 / def.fireRate;
     this.audio.playShot(wId);
     this.cameraCtrl.addShake(wId === 'baerentoeter' ? 0.55 : wId === 'fists' ? 0.18 : 0.28);
+    if (wId !== 'fists' && wId !== 'bowie_knife' && wId !== 'bow' && wId !== 'lasso' && wId !== 'binoculars') {
+      this.townNPCs.triggerGunshotPanic(this.player.position.x, this.player.position.z, 42);
+    }
 
     if (wId === 'smoke_pouch') {
       const center = { x: this.player.position.x, z: this.player.position.z };
@@ -1449,7 +1505,7 @@ export class GameEngine {
               this.cameraCtrl.getRightXZ(),
               this.horse,
               (x, z) => this.worldManager.getHeightAt(x, z),
-              550,
+              940,
               this.worldManager.colliders
             );
           }
@@ -1628,6 +1684,19 @@ export class GameEngine {
         this.smokeEffects.splice(i, 1);
       }
     }
+
+    // Animate living AC-style town NPCs (strolling, greetings, collision, gunshot panic!)
+    this.townNPCs.update(
+      dt,
+      this.player.position,
+      (x, z) => this.worldManager.getHeightAt(x, z),
+      this.worldManager.colliders,
+      (speaker, line) => {
+        if (this.mode === 'playing') {
+          this.ui.hud.showToast(`${speaker}: “${line}”`, 'gold');
+        }
+      }
+    );
 
     if (!this.isReady) return;
     // World & Sky always animate (even on live 3D Title screen!)

@@ -9,9 +9,9 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Uitgestrekte grasvlaktes tussen St. Louis en de Pacific Railroad, de Arkansas-rivier met stoomboot Dogfish, het Kiowa-kamp en de vallei van het Zilvermeer.',
     atlasCoords: { x: 34, y: 40 },
     climate: 'temperate',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 101,
-    waterLevel: -2.6,
+    waterLevel: -5.8,
     skyPalette: {
       zenithDay: '#2d6398',
       horizonDay: '#d9cbb3',
@@ -51,7 +51,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     ],
     rivers: [
       {
-        width: 34,
+        width: 48,
         points: [
           { x: -560, z: 420 },
           { x: -410, z: 310 },
@@ -82,7 +82,9 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       { x: -410, z: -370 },
     ],
     huntingZones: [
-      { id: 'prairie_bison', name: 'Bizonvlakte', x: 230, z: 290, radius: 130, species: ['bison', 'deer'] },
+      { id: 'prairie_bison', name: 'Grote Bizonvlakte', x: 225, z: 285, radius: 140, species: ['bison'], herdCount: 24 },
+      { id: 'prairie_bison_road', name: 'St. Louis Bizonweide', x: -45, z: 165, radius: 110, species: ['bison'], herdCount: 14 },
+      { id: 'prairie_bison_east', name: 'Arkansas Bizonkudde', x: 210, z: -40, radius: 120, species: ['bison', 'deer'], herdCount: 12 },
       { id: 'prairie_grizzly', name: 'Berenbos', x: 290, z: -220, radius: 110, species: ['grizzly', 'wolf'] },
       { id: 'prairie_mustangs', name: 'Wilde Mustang-weide', x: -140, z: 20, radius: 110, species: ['mustang'] },
     ],
@@ -94,7 +96,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
         region: 'prairie',
         x: -120,
         z: 350,
-        radius: 68,
+        radius: 110,
         type: 'town',
         icon: '🏘️',
         fastTravel: true,
@@ -113,7 +115,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
         region: 'prairie',
         x: 110,
         z: 40,
-        radius: 50,
+        radius: 72,
         type: 'train_station',
         icon: '🚂',
         fastTravel: true,
@@ -228,7 +230,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Vurige rode zandsteenkloven, het pueblo van Intschu-tschuna en Winnetou, de goudberg Nugget-tsil, Fort Niobrara en het jachtgebied van Old Firehand.',
     atlasCoords: { x: 20, y: 49 },
     climate: 'arid_canyon',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 202,
     waterLevel: -4.2,
     skyPalette: {
@@ -260,7 +262,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     ],
     rivers: [
       {
-        width: 28,
+        width: 38,
         points: [
           { x: -480, z: 460 },
           { x: -250, z: 290 },
@@ -283,7 +285,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
         region: 'canyons',
         x: -40,
         z: 220,
-        radius: 62,
+        radius: 82,
         type: 'pueblo',
         icon: '🏛️',
         fastTravel: true,
@@ -316,7 +318,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
         region: 'canyons',
         x: 260,
         z: -245,
-        radius: 58,
+        radius: 68,
         type: 'fort',
         icon: '🏰',
         fastTravel: true,
@@ -398,7 +400,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Zinderende vlakte vol cactussen en dodelijke zandstormen. Alleen wie de echte stakenroute kent bereikt de verborgen Cactusoase van Bloody Fox.',
     atlasCoords: { x: 22, y: 58 },
     climate: 'salt_desert',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 303,
     waterLevel: -6.0,
     skyPalette: {
@@ -518,7 +520,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Machtige dennenbossen en ijzige bergpassen: de Duivelskop, de sneeuwgrot bij Prayer Rock, Hellemond en het legendarische Mount Winnetou.',
     atlasCoords: { x: 16, y: 31 },
     climate: 'alpine',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 404,
     waterLevel: -3.5,
     skyPalette: {
@@ -672,7 +674,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Van de nevelige havens en saloons van New Orleans tot de meedogenloze Rotsvesting Almaden Alto in Sonora en het verborgen Slot in het Oerwoud.',
     atlasCoords: { x: 28, y: 66 },
     climate: 'subtropical',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 505,
     waterLevel: -2.8,
     skyPalette: {
@@ -811,7 +813,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       'Overzee naar Noord-Afrika! De witte koepels van Tunis, het paleis van Krüger Bei, eindeloze zandduinen, bedoeïenenkampen en het Graf van de Comanche.',
     atlasCoords: { x: 80, y: 46 },
     climate: 'sahara',
-    worldSize: 1200,
+    worldSize: 2000,
     terrainSeed: 606,
     waterLevel: -3.0,
     skyPalette: {

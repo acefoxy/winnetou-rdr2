@@ -65,6 +65,7 @@ export interface HuntingZone {
   z: number;
   radius: number;
   species: ('bison' | 'grizzly' | 'deer' | 'wolf' | 'mustang' | 'camel')[];
+  herdCount?: number;
 }
 
 export interface RegionDef {

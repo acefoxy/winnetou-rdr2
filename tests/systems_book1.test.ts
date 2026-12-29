@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { buildBisonTorsoGeometry } from '../src/entities/BisonMeshBuilder';
+import { TownNPCSystem } from '../src/entities/TownNPCSystem';
 import { NarratorSystem, type NarrationAudioAdapter } from '../src/systems/NarratorSystem';
 import { SwimDuelSystem } from '../src/systems/SwimDuelSystem';
 import { TargetPracticeSystem } from '../src/systems/TargetPracticeSystem';
@@ -178,5 +180,38 @@ describe('Book 1 Core Systems (SwimDuel, TargetPractice, Narrator)', () => {
     expect(sys.paragraphIndex).toBe(1);
     sys.skipAll();
     expect(sys.activeBlock).toBeNull();
+  });
+
+  it('builds finite organic lofted bison torso geometry (zero NaNs)', () => {
+    const geo = buildBisonTorsoGeometry();
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const norm = geo.attributes.normal as THREE.BufferAttribute;
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    expect(pos.count).toBeGreaterThan(200);
+    for (let i = 0; i < pos.count; i++) {
+      expect(Number.isFinite(pos.getX(i))).toBe(true);
+      expect(Number.isFinite(pos.getY(i))).toBe(true);
+      expect(Number.isFinite(pos.getZ(i))).toBe(true);
+      expect(Number.isFinite(norm.getX(i))).toBe(true);
+      expect(Number.isFinite(uv.getX(i))).toBe(true);
+    }
+  });
+
+  it('populates St. Louis with >= 20 AC-style town NPCs that react to gunshots and obey colliders', () => {
+    const sys = new TownNPCSystem();
+    const house = [{ minX: -139.25, maxX: -129.75, minZ: 356, maxZ: 368, maxY: 5.8 }];
+    const count = sys.populateRegion('prairie', () => 0, house, false);
+    expect(count).toBeGreaterThanOrEqual(40);
+    const stLouisCount = sys.npcs.filter((n) => Math.hypot(n.x - -120, n.z - 350) < 60).length;
+    expect(stLouisCount).toBeGreaterThanOrEqual(20);
+
+    const panicked = sys.triggerGunshotPanic(-120, 350, 40);
+    expect(panicked).toBeGreaterThanOrEqual(5);
+
+    sys.update(0.5, { x: -120, y: 0, z: 350 }, () => 0, house);
+    for (const n of sys.npcs) {
+      const inside = n.x > house[0].minX && n.x < house[0].maxX && n.z > house[0].minZ && n.z < house[0].maxZ;
+      expect(inside).toBe(false);
+    }
   });
 });

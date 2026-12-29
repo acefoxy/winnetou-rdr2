@@ -801,4 +801,104 @@ export class TextureFactory {
     this.cache.set(key, tex);
     return tex;
   }
+
+  /**
+   * Procedural 512x512 shaggy American Plains Bison PBR fur set (albedo + hair-strand normal + roughness).
+   * Dark-espresso matted wool on shoulder hump & mane transitioning to warm chestnut-umber hindquarters.
+   */
+  static getBisonFurMaps(): {
+    map: THREE.CanvasTexture;
+    normalMap: THREE.CanvasTexture;
+    roughnessMap: THREE.CanvasTexture;
+  } {
+    const key = 'bison_fur_albedo';
+    if (this.cache.has(key)) {
+      return {
+        map: this.cache.get(key)!,
+        normalMap: this.cache.get('bison_fur_normal')!,
+        roughnessMap: this.cache.get('bison_fur_rough')!,
+      };
+    }
+
+    const size = 512;
+    const [aC, aCtx] = this.makeCanvas(size);
+    const [nC, nCtx] = this.makeCanvas(size);
+    const [rC, rCtx] = this.makeCanvas(size);
+
+    // Base coat gradient: V=0 tail-rump (chestnut umber) -> V=1 shoulder cape (deep espresso)
+    const grad = aCtx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0.0, '#5a3a24');
+    grad.addColorStop(0.45, '#472c1a');
+    grad.addColorStop(0.7, '#2d1c12');
+    grad.addColorStop(1.0, '#20130c');
+    aCtx.fillStyle = grad;
+    aCtx.fillRect(0, 0, size, size);
+
+    nCtx.fillStyle = 'rgb(128,128,255)';
+    nCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = 'rgb(232,232,232)';
+    rCtx.fillRect(0, 0, size, size);
+
+    // 9000 overlapping matted wool tuft strokes for unmistakable shaggy bison depth
+    for (let i = 0; i < 9000; i++) {
+      const x = hash2D(i, 1, 307) * size;
+      const y = hash2D(i, 2, 307) * size;
+      const vNorm = y / size;
+      const len = (10 + hash2D(i, 3, 307) * 20) * (0.7 + vNorm * 0.65);
+      const sway = (hash2D(i, 4, 307) - 0.5) * 9;
+      const tone = hash2D(i, 5, 307);
+
+      if (vNorm > 0.56) {
+        aCtx.strokeStyle =
+          tone < 0.35
+            ? 'rgba(26,15,9,0.55)'
+            : tone < 0.72
+              ? 'rgba(46,27,16,0.48)'
+              : 'rgba(72,45,27,0.40)';
+      } else {
+        aCtx.strokeStyle =
+          tone < 0.35
+            ? 'rgba(58,36,22,0.48)'
+            : tone < 0.75
+              ? 'rgba(96,62,38,0.44)'
+              : 'rgba(122,82,50,0.36)';
+      }
+      aCtx.lineWidth = 2.0 + tone * 3.0;
+      aCtx.beginPath();
+      aCtx.moveTo(x, y);
+      aCtx.lineTo(x + sway, y + len);
+      aCtx.stroke();
+
+      // Hair-strand normal tilt
+      const nx = Math.round(128 + (sway / 9) * 38);
+      const ny = Math.round(128 + (tone - 0.5) * 44);
+      nCtx.strokeStyle = `rgb(${nx},${ny},225)`;
+      nCtx.lineWidth = 2.2;
+      nCtx.beginPath();
+      nCtx.moveTo(x, y);
+      nCtx.lineTo(x + sway, y + len);
+      nCtx.stroke();
+
+      const rv = Math.round(205 + tone * 45);
+      rCtx.strokeStyle = `rgb(${rv},${rv},${rv})`;
+      rCtx.lineWidth = 2.4;
+      rCtx.beginPath();
+      rCtx.moveTo(x, y);
+      rCtx.lineTo(x + sway, y + len);
+      rCtx.stroke();
+    }
+
+    const map = this.finalize(key, aC, 1, 1);
+    const normalMap = new THREE.CanvasTexture(nC);
+    normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.needsUpdate = true;
+    this.cache.set('bison_fur_normal', normalMap);
+
+    const roughnessMap = new THREE.CanvasTexture(rC);
+    roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+    roughnessMap.needsUpdate = true;
+    this.cache.set('bison_fur_rough', roughnessMap);
+
+    return { map, normalMap, roughnessMap };
+  }
 }

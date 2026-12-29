@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { TextureFactory } from '../engine/TextureFactory';
+import { buildBisonMesh, type BisonVariant } from './BisonMeshBuilder';
 
 export type WildlifeSpecies = 'bison' | 'grizzly' | 'deer' | 'wolf' | 'mustang' | 'camel';
 
 export interface WildlifeOptions {
   isBull?: boolean;
+  variant?: BisonVariant;
   herdCenter?: { x: number; z: number };
 }
 
@@ -13,6 +15,7 @@ export class WildlifeEntity {
   public readonly species: WildlifeSpecies;
   public readonly name: string;
   public readonly isBull: boolean;
+  public readonly variant: BisonVariant;
   public hp: number;
   public alive = true;
   public harvested = false;
@@ -22,6 +25,7 @@ export class WildlifeEntity {
 
   private legPivots: THREE.Group[] = [];
   private bodyGroup = new THREE.Group();
+  private headPivot: THREE.Group | null = null;
   private tailPivot: THREE.Group | null = null;
   private animTime = Math.random() * 10;
   private wanderAngle = Math.random() * Math.PI * 2;
@@ -40,11 +44,12 @@ export class WildlifeEntity {
   ) {
     this.id = id;
     this.species = species;
-    this.isBull = Boolean(opts.isBull);
+    this.variant = opts.variant ?? (opts.isBull ? 'bull' : 'cow');
+    this.isBull = Boolean(opts.isBull) || this.variant === 'bull';
     this.herdCenter = opts.herdCenter ?? null;
 
     const names: Record<WildlifeSpecies, string> = {
-      bison: this.isBull ? 'Grote Bizonstier' : 'Prairiebizon',
+      bison: this.variant === 'bull' ? 'Grote Bizonstier' : this.variant === 'calf' ? 'Bizonkalf' : 'Prairiebizon',
       grizzly: 'Grizzlybeer',
       deer: 'Wapiti-hert',
       wolf: 'Prairiewolf',
@@ -56,9 +61,11 @@ export class WildlifeEntity {
       species === 'grizzly'
         ? 185
         : species === 'bison'
-          ? this.isBull
+          ? this.variant === 'bull'
             ? 150
-            : 115
+            : this.variant === 'calf'
+              ? 65
+              : 115
           : species === 'wolf'
             ? 55
             : 65;
@@ -67,7 +74,7 @@ export class WildlifeEntity {
     this.buildSculptedMesh();
 
     // Grounded contact shadow decal
-    const shSize = species === 'bison' ? 3.2 : species === 'grizzly' ? 2.6 : 1.7;
+    const shSize = species === 'bison' ? (this.variant === 'bull' ? 4.1 : this.variant === 'calf' ? 2.1 : 3.2) : species === 'grizzly' ? 2.6 : 1.7;
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(shSize, shSize * 1.4),
       new THREE.MeshBasicMaterial({
@@ -89,90 +96,12 @@ export class WildlifeEntity {
     const s = this.species === 'bison' ? (this.isBull ? 1.24 : 1.06) : this.species === 'grizzly' ? 1.18 : this.species === 'wolf' ? 0.68 : 1.0;
 
     if (this.species === 'bison') {
-      // Anatomically sculpted American Plains Bison (NO Minecraft cubes!)
-      const shaggyMat = new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.96, metalness: 0.0 });
-      const coatMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.92, metalness: 0.0 });
-      const hornMat = new THREE.MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.52, metalness: 0.05 });
-      const hoofMat = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.72 });
-
-      // Slimmer dark-umber hindquarters
-      const rump = new THREE.Mesh(new THREE.CapsuleGeometry(0.54 * s, 0.78 * s, 8, 14), coatMat);
-      rump.rotation.x = Math.PI * 0.5;
-      rump.scale.set(0.96, 1.0, 1.02);
-      rump.position.set(0, 1.26 * s, -0.45 * s);
-      rump.castShadow = true;
-
-      // Massive shaggy barrel chest & towering shoulder hump
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.76 * s, 16, 12), shaggyMat);
-      chest.scale.set(0.92, 1.08, 1.16);
-      chest.position.set(0, 1.38 * s, 0.42 * s);
-      chest.castShadow = true;
-
-      const hump = new THREE.Mesh(new THREE.SphereGeometry(0.58 * s, 14, 12), shaggyMat);
-      hump.scale.set(0.84, 1.12, 1.22);
-      hump.position.set(0, 1.84 * s, 0.42 * s);
-      hump.castShadow = true;
-
-      // Low massive shaggy head + chin beard + nostrils
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42 * s, 14, 12), shaggyMat);
-      head.scale.set(0.88, 1.06, 1.18);
-      head.position.set(0, 1.18 * s, 1.26 * s);
-      head.castShadow = true;
-
-      const snout = new THREE.Mesh(new THREE.CapsuleGeometry(0.18 * s, 0.24 * s, 6, 10), hoofMat);
-      snout.rotation.x = Math.PI * 0.5 + 0.3;
-      snout.position.set(0, 1.0 * s, 1.62 * s);
-
-      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.18 * s, 0.46 * s, 8), shaggyMat);
-      beard.rotation.x = Math.PI + 0.15;
-      beard.position.set(0, 0.72 * s, 1.3 * s);
-
-      // Curved ivory bison horns
-      for (const side of [-1, 1]) {
-        const horn = new THREE.Mesh(
-          new THREE.TorusGeometry(0.22 * s, (this.isBull ? 0.052 : 0.04) * s, 6, 12, Math.PI * 0.85),
-          hornMat
-        );
-        horn.position.set(side * 0.28 * s, 1.48 * s, 1.16 * s);
-        horn.rotation.set(0.4, side * 0.65, side * -0.55);
-        this.bodyGroup.add(horn);
-      }
-
-      // 4 articulated tapered legs + hooves
-      const legCoords: [number, number, boolean][] = [
-        [-0.36 * s, 0.55 * s, true],
-        [0.36 * s, 0.55 * s, true],
-        [-0.32 * s, -0.68 * s, false],
-        [0.32 * s, -0.68 * s, false],
-      ];
-      for (const [lx, lz, isFront] of legCoords) {
-        const pivot = new THREE.Group();
-        pivot.position.set(lx, 0.92 * s, lz);
-        const upper = new THREE.Mesh(
-          new THREE.CylinderGeometry((isFront ? 0.17 : 0.14) * s, 0.085 * s, 0.88 * s, 10),
-          isFront ? shaggyMat : coatMat
-        );
-        upper.position.y = -0.44 * s;
-        upper.castShadow = true;
-        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * s, 0.1 * s, 0.12 * s, 8), hoofMat);
-        hoof.position.y = -0.88 * s;
-        pivot.add(upper, hoof);
-        this.legPivots.push(pivot);
-        this.bodyGroup.add(pivot);
-      }
-
-      // Tufted tail
-      this.tailPivot = new THREE.Group();
-      this.tailPivot.position.set(0, 1.38 * s, -1.04 * s);
-      const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * s, 0.025 * s, 0.56 * s, 6), coatMat);
-      tailStem.position.y = -0.28 * s;
-      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 8, 8), shaggyMat);
-      tuft.scale.set(0.7, 1.4, 0.7);
-      tuft.position.y = -0.58 * s;
-      this.tailPivot.add(tailStem, tuft);
-      this.tailPivot.rotation.x = 0.25;
-
-      this.bodyGroup.add(rump, chest, hump, head, snout, beard, this.tailPivot);
+      // Unified lofted organic PBR shaggy bison (no stacked spheres!)
+      const rig = buildBisonMesh(this.variant);
+      this.bodyGroup.add(rig.bodyGroup);
+      this.headPivot = rig.headPivot;
+      this.legPivots = rig.legPivots;
+      this.tailPivot = rig.tailPivot;
       return;
     }
 
@@ -341,27 +270,35 @@ export class WildlifeEntity {
     } else {
       // Calm grazing wander (gentle tether around herdCenter if set)
       if (Math.sin(this.animTime * 0.55) > 0.94) {
-        if (this.herdCenter && Math.hypot(this.position.x - this.herdCenter.x, this.position.z - this.herdCenter.z) > 22) {
+        if (this.herdCenter && Math.hypot(this.position.x - this.herdCenter.x, this.position.z - this.herdCenter.z) > 48) {
           this.wanderAngle = Math.atan2(this.herdCenter.x - this.position.x, this.herdCenter.z - this.position.z);
         } else {
           this.wanderAngle += (Math.random() - 0.5) * 1.2;
         }
       }
-      moveSpeed = 1.4;
+      moveSpeed = this.species === 'bison' ? 0.95 : 1.4;
       this.group.rotation.y = this.wanderAngle;
       this.position.x += Math.sin(this.wanderAngle) * moveSpeed * dt;
       this.position.z += Math.cos(this.wanderAngle) * moveSpeed * dt;
     }
 
-    // Animate 4 legs & tail
+    // Distance LOD: skip limb animation far away so 50+ bison stay silky smooth
+    if (dist > 150 && !this.stampeding) return;
+
+    // Animate 4 legs, grazing head bob & tail
     if (this.legPivots.length === 4) {
-      const freq = moveSpeed > 8 ? 12 : moveSpeed > 3 ? 8 : 3.5;
-      const amp = moveSpeed > 8 ? 0.62 : moveSpeed > 0.5 ? 0.34 : 0;
+      const freq = moveSpeed > 8 ? 12 : moveSpeed > 3 ? 8 : 3.2;
+      const amp = moveSpeed > 8 ? 0.62 : moveSpeed > 0.5 ? 0.28 : 0;
       const p = Math.sin(this.animTime * freq) * amp;
       this.legPivots[0].rotation.x = p;
       this.legPivots[1].rotation.x = -p;
       this.legPivots[2].rotation.x = -p;
       this.legPivots[3].rotation.x = p;
+    }
+    if (this.headPivot) {
+      // Calm bison slowly dip head to graze; stampeding bison charge head-down!
+      const graze = this.stampeding ? 0.28 : 0.14 + Math.sin(this.animTime * 1.4) * 0.18;
+      this.headPivot.rotation.x = graze;
     }
     if (this.tailPivot) {
       this.tailPivot.rotation.z = Math.sin(this.animTime * 4.2) * 0.25;

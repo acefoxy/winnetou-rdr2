@@ -13,7 +13,7 @@ export const ACT_02_MISSIONS: MissionDef[] = [
       summary:
         'De voorraad vers vlees slinkt. Sam daagt de greenhorn uit om zelf een zware bizonstier uit een donderende kudde te vellen en uit te benen.',
       region: 'prairie',
-      start: { x: 85, z: 245 },
+      start: { x: 175, z: 276 },
       time: 13.5,
       companions: ['sam_hawkens', 'will_parker', 'dick_stone'],
       money: 55,

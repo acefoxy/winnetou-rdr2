@@ -79,7 +79,7 @@ export class PlayerController {
     camRightXZ: THREE.Vector3,
     horse: HorseController,
     getTerrainHeight: (x: number, z: number) => number,
-    worldHalfBound = 550,
+    worldHalfBound = 940,
     colliders: SolidCollider[] = []
   ): void {
     this.animTime += dt;
